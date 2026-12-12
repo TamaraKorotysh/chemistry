@@ -73,7 +73,7 @@ function paint(el,r,a,b,heat,own){
   if(b==='лучинка')h+=`<path d="M${heat?'214 118L300 8':'222 104L308 -6'}" stroke="#b98a52" stroke-width="7" stroke-linecap="round"/>`+(heat?'<path d="M214 122C190 108 194 84 212 58C232 84 238 108 214 122Z" fill="#ffb42b"/><path d="M214 118C204 110 206 98 213 86C222 98 224 110 214 118Z" fill="#fff6cf"/>':'<circle cx="222" cy="104" r="6" fill="#ff6a1c"/>');
   el.setAttribute('viewBox',innerWidth>640?'0 0 360 372':heat?'0 34 360 338':'0 34 360 282');el.innerHTML=h;
 }
-const draw=r=>paint($('svg'),r,a,b,heat);
+const draw=r=>{paint($('svg'),r,a,b,heat);push3(lab3,r,a,b,heat)};
 
 // ---------- задания ----------
 const P=(r,f)=>r.ok&&r.p.some(x=>x[1]===f),inL=(r,f)=>r.ok&&r.l.some(x=>x[1]===f);
@@ -254,15 +254,18 @@ function riddle(){const W=L.who,w=who;
   return`<p class="ask">${W.ask||`В стакане ${W.it}. Что это?`}</p><p class="note">${W.tools?'Проведи проверку':'Добавь проверочное вещество'}, посмотри на результат и назови разгадку.</p><h3>Проверить</h3><div class="mini">${W.te.map(t=>btn(`data-t="${t}" aria-pressed="${w.t===t}" ${tool(W,t)?'':`style="--c:${sub(t).col}"`}`,tool(W,t)?`<span><b>${tool(W,t)[0]}</b> ${tool(W,t)[1]}</span>`:`<i></i><span><b>${F(t)}</b> ${sub(t).name}${hotT(W,t)?', с нагревом':''}</span>`)).join('')}</div>
   <div class="out" aria-live="polite">${w.log.length?`<ul class="obs">${w.log.map(t=>`<li>${tool(W,t)?'':`<b>${F(t)}:</b> `}${F(W.obs[w.u+'|'+t])}</li>`).join('')}</ul>`:'<p>Записей пока нет.</p>'}</div>
   <h3>Это…</h3><div class="opts row">${W.o.map(f=>btn(`data-w="${f}" ${w.win||w.out.includes(f)?'disabled':''}`,W.tools?`${sub(f).name} ${F(f)}`:F(f),w.win&&f===w.u?'y':w.out.includes(f)?'n':'')).join('')}</div><div aria-live="polite">${w.win?`<p class="verd">Верно, это ${F(w.u)}. ${F(W.y)}</p>${fin(all[all.indexOf(L)+1])}<div class="ctl">${btn('data-again','Загадать ещё раз')}</div>`:w.out.length?`<p class="verd">${w.log.length?'Не сходится с наблюдениями. Посмотри на них ещё раз.':'Не угадал. Сначала проведи проверку.'}</p>`:''}</div>`}
-function pic(){const el=$('lsvg'),own=X?Labs[L.lab].pic(X,L):L.who?.pic?Labs.who[L.who.pic](who.u,who.log,who.t,who.win):null;
-  el.classList.toggle('big',!!own);if(own){el.setAttribute('viewBox','0 0 360 340');el.innerHTML=own;return}
-  if(who){const W=L.who,t=who.t,u=who.u,liq=sub(u).st==='aq'||sub(u).st==='l',hid=W.it.includes('тёмный')?'#34363a':'#8d97a3',r=t?rx(u,t,hotT(W,t)):{ok:false};
+function pic(){const el=$('lsvg'),box=$('lglass'),own=X?Labs[L.lab].pic(X,L):L.who?.pic?Labs.who[L.who.pic](who.u,who.log,who.t,who.win):null;
+  const flat=!!(own||who||M);box.classList.toggle('flat',flat);glassBox(box,!!les3);
+  el.classList.toggle('big',!!own);
+  if(own){el.setAttribute('viewBox','0 0 360 340');el.innerHTML=own}
+  else if(who){const W=L.who,t=who.t,u=who.u,liq=sub(u).st==='aq'||sub(u).st==='l',hid=W.it.includes('тёмный')?'#34363a':'#8d97a3',r=t?rx(u,t,hotT(W,t)):{ok:false};
     if(!t)paint(el,r,null,null,false,{liq:'#cfe8f7',sed:liq?[]:[hid],gas:null,bub:false,wet:liq});
     else{const s=scene(r,u,t);if(!r.ok&&!liq)s.sed=s.sed.map(c=>c===sub(u).col?hid:c);paint(el,r,u,t,hotT(W,t),s)}
     if(!who.win)el.innerHTML+=`<g><rect x="118" y="196" width="66" height="54" rx="6" fill="#fff" stroke="#0b3f86" stroke-width="2"/><text x="151" y="236" text-anchor="middle" font-size="36" font-weight="800" fill="#0b3f86">?</text></g>`}
   else if(M)mixPic(el);
-  else if(st===0||!A){const g=L.g[0].p[0],x=sub(L.sh[0]);paint(el,{ok:false},null,null,false,st===0?{liq:x.col,sed:x.st==='s'?[x.col]:[],gas:x.st==='g'?x.col:null,bub:false,wet:x.st!=='s'&&x.st!=='g'}:{sed:[],wet:false})}
-  else paint(el,rx(A,B,H),A,B,H)}
+  else if(st===0||!A){const x=sub(L.sh[0]);paint(el,{ok:false},null,null,false,st===0?{liq:x.col,sed:x.st==='s'?[x.col]:[],gas:x.st==='g'?x.col:null,bub:false,wet:x.st!=='s'&&x.st!=='g'}:{sed:[],wet:false})}
+  else paint(el,rx(A,B,H),A,B,H);
+  if(!flat){if(st===0)push3(les3,{ok:false},L.sh[0],null,false);else if(!A)push3(les3,{ok:false},null,null,false);else push3(les3,rx(A,B,H),A,B,H)}}
 $('v-lesson').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
   if('g'in d){guess=+d.g;top_=Math.max(top_,1);st=1;lesson();focusL()}
   else if('st'in d){st=+d.st;lesson()}
@@ -290,9 +293,21 @@ function show(v){
 function go(v){if('#'+v!==location.hash){history.pushState(null,'','#'+v)}show(v);scrollTo(0,0)}
 addEventListener('hashchange',()=>{const v=location.hash.slice(1)||'path';if(v!==view)show(v)});addEventListener('popstate',()=>{const v=location.hash.slice(1)||'path';if(v!==view)show(v)});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-v],[data-l],[data-s]');if(!t)return;if(t.dataset.v)go(t.dataset.v);else if(t.dataset.l)go('l-'+t.dataset.l);else $('s'+t.dataset.s)?.scrollIntoView({behavior:'smooth'})});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const s=t.closest('#lglass')?les3:lab3;if(!s)return;if(t.dataset.act==='replay')s.replay();else s.stir()});
+
+// ---------- 3D-стакан ----------
+const chem3={R:{...R,...EX},info};
+let lab3=null,les3=null,booted=false;
+function glassBox(host,on){host.classList.toggle('live',on);const svg=host.querySelector('svg'),c=host.querySelector('canvas'),show=on&&!host.classList.contains('flat');
+  if(svg)svg.toggleAttribute('aria-hidden',show);if(c){c.toggleAttribute('aria-hidden',!show);c.tabIndex=show?0:-1}}
+function push3(s,r,x,y,h){if(!s)return;try{s.set(x?r||{ok:false}:{ok:false},x||null,y||null,!!h)}catch(err){console.error(err);try{s.destroy()}catch(e){}if(s===lab3){lab3=null;$('glass').classList.remove('live')}else{les3=null;$('lglass').classList.remove('live')}}}
+function boot3(){if(booted||typeof Stage3D==='undefined')return;booted=true;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const open=(host,slot,after)=>{Stage3D.create(host,{chem:chem3,reduce,onFail(){slot(null);host.classList.remove('live');glassBox(host,false)}}).then(s=>{slot(s);host.classList.add('live');glassBox(host,true);after(s)}).catch(()=>host.classList.remove('live'))};
+  open($('glass'),s=>{lab3=s},s=>{push3(s,a?react(a,b,heat):{ok:false},a,b,heat)});
+  open($('lglass'),s=>{les3=s},()=>{if(view.startsWith('l-'))pic()})}
 
 function start(s){if(s&&'a'in s){a=R[s.a]?s.a:null;b=R[s.b]?s.b:null;heat=!!s.heat;tab=s.tab||tab}
-  tasks();log();shelf();ask();hl();show(location.hash.slice(1)||s?.view||'path')}
+  tasks();log();shelf();ask();hl();show(location.hash.slice(1)||s?.view||'path');boot3()}
 const Ho=window.claude?.hot;Ho?.snapshot?.(()=>({a,b,heat,tab,view}));
 Ho?.ready?Ho.ready(start):start(Ho?.data??{});
 }
