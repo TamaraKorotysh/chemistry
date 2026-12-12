@@ -199,18 +199,21 @@ $('next').innerHTML=NEXT.map(([t,l])=>`<div><h3>${t}</h3><ul>${l.map(([x,d])=>`<
 // ---------- урок ----------
 const rx=(a,b,h)=>Course.own(a,b,h)||react(a,b,h);
 const STEPS=['Прогноз','Опыт','Объяснение','Проверка'];
-let L=null,st=0,top_=0,guess=null,ok_=[],A=null,B=null,H=false,who=null,M=null,X=null,res=null,miss=[];
+let L=null,st=0,top_=0,guess=null,ok_=[],A=null,B=null,H=false,who=null,M=null,X=null,res=null,miss=[],ti=0,pi=0,pickBad=false;
 const say=r=>r.ok?seeText(r):r.ind?`Цвет: ${r.cw}.`:r.say||(r.need?'Пока ничего не происходит.':'Новых веществ не появилось.');
-function open_(id){L=byId[id];st=top_=0;guess=null;ok_=[];A=B=null;H=false;miss=[];res=null;who=L.who?newWho():null;M=L.mix?{fe:1,sand:1,salt:1,w:0,f:0,n:'Всё перемешано. С чего начнёшь?'}:null;X=L.lab?Labs[L.lab].start(L):null;lesson()}
+function open_(id){L=byId[id];st=top_=ti=pi=0;pickBad=false;guess=null;ok_=[];A=B=null;H=false;miss=[];res=null;who=L.who?newWho():null;M=L.mix?{fe:1,sand:1,salt:1,w:0,f:0,n:'Всё перемешано. С чего начнёшь?'}:null;X=L.lab?Labs[L.lab].start(L):null;lesson()}
 const btn=(d,t,c='')=>`<button ${d} class="${c}">${t}</button>`;
 function lesson(){
   const s=sec(L),W=L.who,i=all.indexOf(L),nx=all[i+1];
   $('lt').innerHTML=`<button data-v="path" class="back">Раздел ${s.n}. ${s.t}</button><h2>${F(L.t)}</h2>`;
-  $('dots').innerHTML=W?'':STEPS.map((t,k)=>`<li><button data-st="${k}" ${k>top_?'disabled':''} aria-current="${k===st?'step':'false'}">${t}</button></li>`).join('');$('dots').hidden=!!W;
+  const steps=L.terms?['Определение','Своими словами',L.mix||L.sh?'Опыт':'Задание','Вопрос']:STEPS;
+  $('dots').innerHTML=W?'':steps.map((t,k)=>`<li><button data-st="${k}" ${k>top_?'disabled':''} aria-current="${k===st?'step':'false'}">${t}</button></li>`).join('');$('dots').hidden=!!W;
   const c=$('lc');let h='';
   if(W)h=riddle();
+  else if(L.terms&&st===0)h=defUI();
+  else if(L.terms&&st===1)h=plainUI();
   else if(st===0)h=`<p class="ask">${F(L.q)}</p><p class="note">Как думаешь? Ошибиться не страшно: опыт покажет.</p><div class="opts">${L.o.map((t,k)=>btn(`data-g="${k}" aria-pressed="${guess===k}"`,F(t))).join('')}</div>`;
-  else if(st===1)h=L.mix?mixUI():X?labUI():expUI();
+  else if(st===(L.terms?2:1))h=L.mix?mixUI():L.terms&&L.picks?pickUI():X?labUI():expUI();
   else if(st===2)h=`<p class="verd">${guess===L.a?'Твой прогноз подтвердился.':`Прогноз был другим: «${F(L.o[guess??0])}». Опыт показал, что верно «${F(L.o[L.a])}».`}</p>${L.ex.map(x=>`<p>${F(x)}</p>`).join('')}<dl>${L.w.map(([t,d])=>`<div><dt>${F(t)}</dt><dd>${F(d)}</dd></div>`).join('')}</dl>${btn('data-n="3"','К проверке','go')}`;
   else{const g=res===L.c.a;h=`<p class="ask">${F(L.c.q)}</p><div class="opts">${L.c.o.map((t,k)=>btn(`data-c="${k}" ${miss.includes(k)||g?'disabled':''}`,F(t),g&&k===L.c.a?'y':miss.includes(k)?'n':'')).join('')}</div><div aria-live="polite">${g?`<p class="verd">Верно. ${F(L.c.y)}</p>${fin(nx)}`:miss.length?'<p class="verd">Не то. Попробуй ещё раз.</p>':''}</div>`}
   c.innerHTML=h;$('v-lesson').style.setProperty('--sc',s.c);pic();
@@ -220,6 +223,11 @@ function mark(){if(!done(L)){mem.course.push(L.id);save();path()}}
 const goals=()=>{const need=L.g.findIndex((g,i)=>!ok_[i]);return`<ol class="goals">${L.g.map((g,i)=>`<li class="${ok_[i]?'done':i===need?'now':''}">${CHECK(ok_[i])}<span>${F(g.t)}${ok_[i]?'<span class="sr">, сделано</span>':''}</span></li>`).join('')}</ol>`};
 const allOk=()=>L.g.every((g,i)=>ok_[i]);
 // особый опыт из labs.js
+function defUI(){const t=L.terms[ti],last=ti===L.terms.length-1;
+  return`<article class="defcard"><p class="kicker">Запомнить</p><h3 class="term">${F(t.term)}</h3><p class="def">${F(t.def)}</p></article>${t.cap?`<p class="note">${F(t.cap)}</p>`:''}<div class="ctl">${ti?btn('data-ti="-1"','Предыдущее слово'):''}${btn(last?'data-n="1"':'data-ti="1"',last?'Своими словами':'Следующее слово','go')}</div>`}
+function plainUI(){return L.terms.map(t=>`<p class="plain">${F(t.plain)}</p><div class="stripdef"><b>${F(t.term)}.</b><span>${F(t.def)}</span></div>`).join('')+btn('data-n="2"',L.mix||L.sh?'К опыту':'К заданию','go')}
+function pickUI(){if(pi>=L.picks.length)return`<p class="verd">Верно.</p>${btn('data-n="3"','К вопросу','go')}`;
+  const p=L.picks[pi];return`<p class="ask">${F(p.q)}</p><div class="opts">${p.o.map((t,k)=>btn(`data-pk="${k}"`,F(t))).join('')}</div>${pickBad?'<p class="verd">Не то. Посмотри на определение и картинку ещё раз.</p>':''}`}
 function labUI(){const b=Labs[L.lab];return`${goals()}<div class="lab">${b.ui(X,L)}</div><div class="out" aria-live="polite">${b.msg(X,L)}${allOk()?btn('data-n="2"','Что это значит?','go'):''}</div>`}
 function labDo(x){const b=Labs[L.lab];b.act(X,x,L);L.g.forEach((g,i)=>{if(b.ok(X,g,L))ok_[i]=true});if(allOk())top_=Math.max(top_,2);keep(`[data-x="${x}"]`)}
 function expUI(){
@@ -227,13 +235,13 @@ function expUI(){
   return`${goals()}
   <div class="mini" role="group" aria-label="Вещества для опыта">${L.sh.map(f=>btn(`data-f="${f}" aria-pressed="${f===A||f===B}" style="--c:${sub(f).col}"`,`<i></i><span><b>${F(f)}</b> ${f==='лучинка'?sub(f).name:sub(f).name}</span>`)).join('')}</div>
   <div class="ctl">${btn(`data-h aria-pressed="${H}"`,H?'Горелка включена':'Включить горелку')}${btn('data-e','Вылить')}</div>
-  <div class="out" aria-live="polite">${r?`<p class="eqs">${r.ok?eqHTML(r):[A,B].filter(Boolean).map(F).join(' + ')}</p><p>${B||r.ok||r.say?say(r):`${sub(A).name[0].toUpperCase()+sub(A).name.slice(1)}.`}</p>${L.ox?Labs.redoxHTML(r):''}`:'<p>Стакан пуст. Выбери вещество.</p>'}${all_?btn('data-n="2"','Что это значит?','go'):''}</div>`}
+  <div class="out" aria-live="polite">${r?`<p class="eqs">${r.ok?eqHTML(r):[A,B].filter(Boolean).map(F).join(' + ')}</p><p>${B||r.ok||r.say?say(r):`${sub(A).name[0].toUpperCase()+sub(A).name.slice(1)}.`}</p>${L.ox?Labs.redoxHTML(r):''}`:'<p>Стакан пуст. Выбери вещество.</p>'}${all_?btn(`data-n="${L.terms?3:2}"`,L.terms?'К вопросу':'Что это значит?','go'):''}</div>`}
 function check(){if(!A)return;const r=rx(A,B,H),x=[A,B].filter(Boolean).sort().join('|');
   L.g.forEach((g,i)=>{if((g.h==null||!!g.h===H)&&g.p.some(p=>p.filter(Boolean).sort().join('|')===x))ok_[i]=true});
   if(r.ok&&!EX[A]&&!EX[B])record(r,A,B,H);if(allOk())top_=Math.max(top_,2)}
 // смесь: железо, песок, соль
 function mixUI(){const m=M,e=m.fe===2&&m.sand===2&&m.salt===2;
-  return`<ol class="goals">${[['fe','Железо отдельно'],['sand','Песок отдельно'],['salt','Соль отдельно']].map(([k,t])=>`<li class="${m[k]===2?'done':''}">${CHECK(m[k]===2)}<span>${t}</span></li>`).join('')}</ol><div class="mini">${[['mag','Поднести магнит'],['wat','Налить воду'],['fil','Профильтровать'],['eva','Выпарить воду']].map(([k,t])=>btn(`data-m="${k}" ${e?'disabled':''}`,`<span><b>${t}</b></span>`)).join('')}</div><div class="ctl">${btn('data-m="new"','Перемешать заново')}</div><div class="out" aria-live="polite"><p>${m.n}</p>${e?btn('data-n="2"','Что это значит?','go'):''}</div>`}
+  return`<ol class="goals">${[['fe','Железо отдельно'],['sand','Песок отдельно'],['salt','Соль отдельно']].map(([k,t])=>`<li class="${m[k]===2?'done':''}">${CHECK(m[k]===2)}<span>${t}</span></li>`).join('')}</ol><div class="mini">${[['mag','Поднести магнит'],['wat','Налить воду'],['fil','Профильтровать'],['eva','Выпарить воду']].map(([k,t])=>btn(`data-m="${k}" ${e?'disabled':''}`,`<span><b>${t}</b></span>`)).join('')}</div><div class="ctl">${btn('data-m="new"','Перемешать заново')}</div><div class="out" aria-live="polite"><p>${m.n}</p>${e?btn(`data-n="${L.terms?3:2}"`,L.terms?'К вопросу':'Что это значит?','go'):''}</div>`}
 function mix(k){const m=M;
   if(k==='new'){M={fe:1,sand:1,salt:1,w:0,f:0,n:'Всё снова перемешано.'}}
   else if(k==='mag'){if(m.fe===2)m.n='Железа в стакане больше нет.';else{m.fe=2;m.n=m.w?'Магнит вытянул железо и из воды.':'Опилки прыгнули на магнит. Песок и соль остались.'}}
@@ -253,11 +261,25 @@ const hotT=(W,t)=>Array.isArray(W.h)?W.h.includes(t):!!W.h;
 function riddle(){const W=L.who,w=who;
   return`<p class="ask">${W.ask||`В стакане ${W.it}. Что это?`}</p><p class="note">${W.tools?'Проведи проверку':'Добавь проверочное вещество'}, посмотри на результат и назови разгадку.</p><h3>Проверить</h3><div class="mini">${W.te.map(t=>btn(`data-t="${t}" aria-pressed="${w.t===t}" ${tool(W,t)?'':`style="--c:${sub(t).col}"`}`,tool(W,t)?`<span><b>${tool(W,t)[0]}</b> ${tool(W,t)[1]}</span>`:`<i></i><span><b>${F(t)}</b> ${sub(t).name}${hotT(W,t)?', с нагревом':''}</span>`)).join('')}</div>
   <div class="out" aria-live="polite">${w.log.length?`<ul class="obs">${w.log.map(t=>`<li>${tool(W,t)?'':`<b>${F(t)}:</b> `}${F(W.obs[w.u+'|'+t])}</li>`).join('')}</ul>`:'<p>Записей пока нет.</p>'}</div>
-  <h3>Это…</h3><div class="opts row">${W.o.map(f=>btn(`data-w="${f}" ${w.win||w.out.includes(f)?'disabled':''}`,W.tools?`${sub(f).name} ${F(f)}`:F(f),w.win&&f===w.u?'y':w.out.includes(f)?'n':'')).join('')}</div><div aria-live="polite">${w.win?`<p class="verd">Верно, это ${F(w.u)}. ${F(W.y)}</p>${fin(all[all.indexOf(L)+1])}<div class="ctl">${btn('data-again','Загадать ещё раз')}</div>`:w.out.length?`<p class="verd">${w.log.length?'Не сходится с наблюдениями. Посмотри на них ещё раз.':'Не угадал. Сначала проведи проверку.'}</p>`:''}</div>`}
-function pic(){const el=$('lsvg'),box=$('lglass'),own=X?Labs[L.lab].pic(X,L):L.who?.pic?Labs.who[L.who.pic](who.u,who.log,who.t,who.win):null;
+  <h3>Это…</h3><div class="opts row">${W.o.map(f=>btn(`data-w="${f}" ${w.win||w.out.includes(f)?'disabled':''}`,W.tools&&sub(f)?`${sub(f).name} ${F(f)}`:F(f),w.win&&f===w.u?'y':w.out.includes(f)?'n':'')).join('')}</div><div aria-live="polite">${w.win?`<p class="verd">Верно, это ${F(w.u)}. ${F(W.y)}</p>${fin(all[all.indexOf(L)+1])}<div class="ctl">${btn('data-again','Загадать ещё раз')}</div>`:w.out.length?`<p class="verd">${w.log.length?'Не сходится с наблюдениями. Посмотри на них ещё раз.':'Не угадал. Сначала проведи проверку.'}</p>`:''}</div>`}
+const NOTE=new Set(['formula','valence','eq']);
+let still=null,stillP=null,wantScene=null;
+function showStill(scene){wantScene=scene;const host=$('lglass');host.classList.add('still');
+  if(still){still.set(scene);return}
+  if(stillP||typeof Still3D==='undefined')return;
+  stillP=Still3D.create(host,{reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,onFail(){still=null;host.classList.remove('still')}}).then(s=>{still=s;if(wantScene)s.set(wantScene)}).catch(()=>{host.classList.remove('still')})}
+function hideStill(){wantScene=null;$('lglass').classList.remove('still');if(still)still.stop()}
+function holdBeaker(yes){if(!les3)return;if(yes)les3.pause();else les3.resume()}
+function pic(){const el=$('lsvg'),box=$('lglass'),plate=$('lplate'),own=X?Labs[L.lab].pic(X,L):L.who?.pic?Labs.who[L.who.pic](who.u,who.log,who.t,who.win):null;
+  const term=L.terms&&(st<2||st===2&&L.picks||st>2&&!L.sh&&!L.mix)?L.terms[Math.min(ti,L.terms.length-1)]:null,notation=term&&NOTE.has(term.scene);
+  box.classList.toggle('plateon',!!notation);box.classList.toggle('still',!!(term&&!notation));
+  if(notation||term)box.classList.remove('flat');
+  if(notation){plate.hidden=false;plate.classList.toggle('long',(term.plate||'').length>8);plate.innerHTML=`<em>${F(term.plate||'').replaceAll('\n','<br>')}</em>`;hideStill();holdBeaker(true);el.innerHTML='';return}
+  plate.hidden=true;if(term){showStill(term.scene);holdBeaker(true);return}hideStill();
   const flat=!!(own||who||M);box.classList.toggle('flat',flat);glassBox(box,!!les3);
   el.classList.toggle('big',!!own);
   if(own){el.setAttribute('viewBox','0 0 360 340');el.innerHTML=own}
+  else if(who&&!sub(who.u)){box.classList.add('plateon');plate.classList.remove('long');plate.hidden=false;plate.innerHTML='<em>?</em>';el.innerHTML=''}
   else if(who){const W=L.who,t=who.t,u=who.u,liq=sub(u).st==='aq'||sub(u).st==='l',hid=W.it.includes('тёмный')?'#34363a':'#8d97a3',r=t?rx(u,t,hotT(W,t)):{ok:false};
     if(!t)paint(el,r,null,null,false,{liq:'#cfe8f7',sed:liq?[]:[hid],gas:null,bub:false,wet:liq});
     else{const s=scene(r,u,t);if(!r.ok&&!liq)s.sed=s.sed.map(c=>c===sub(u).col?hid:c);paint(el,r,u,t,hotT(W,t),s)}
@@ -265,9 +287,12 @@ function pic(){const el=$('lsvg'),box=$('lglass'),own=X?Labs[L.lab].pic(X,L):L.w
   else if(M)mixPic(el);
   else if(st===0||!A){const x=sub(L.sh[0]);paint(el,{ok:false},null,null,false,st===0?{liq:x.col,sed:x.st==='s'?[x.col]:[],gas:x.st==='g'?x.col:null,bub:false,wet:x.st!=='s'&&x.st!=='g'}:{sed:[],wet:false})}
   else paint(el,rx(A,B,H),A,B,H);
-  if(!flat){if(st===0)push3(les3,{ok:false},L.sh[0],null,false);else if(!A)push3(les3,{ok:false},null,null,false);else push3(les3,rx(A,B,H),A,B,H)}}
+  if(!flat){holdBeaker(false);if(st===0)push3(les3,{ok:false},L.sh[0],null,false);else if(!A)push3(les3,{ok:false},null,null,false);else push3(les3,rx(A,B,H),A,B,H)}
+  else holdBeaker(true)}
 $('v-lesson').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
-  if('g'in d){guess=+d.g;top_=Math.max(top_,1);st=1;lesson();focusL()}
+  if('ti'in d){ti=Math.max(0,Math.min(L.terms.length-1,ti+Number(d.ti)));lesson();focusL()}
+  else if('pk'in d){if(+d.pk===L.picks[pi].a){pickBad=false;pi++;if(pi>=L.picks.length)top_=Math.max(top_,3)}else pickBad=true;lesson();focusL()}
+  else if('g'in d){guess=+d.g;top_=Math.max(top_,1);st=1;lesson();focusL()}
   else if('st'in d){st=+d.st;lesson()}
   else if('n'in d){st=+d.n;top_=Math.max(top_,st);lesson();focusL()}
   else if('f'in d){const f=d.f;if(f===A){A=B;B=null}else if(f===B)B=null;else if(!A)A=f;else if(!B)B=f;else{A=f;B=null}check();keep(`[data-f="${f}"]`)}

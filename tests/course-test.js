@@ -7,9 +7,18 @@ let e=0,n=0;const bad=(...x)=>{e++;console.log('ОШИБКА',...x)},is=(ok,...x
 const by=Object.fromEntries(C.all.map(l=>[l.id,l])),text=l=>JSON.stringify(l);
 
 // ---------- уроки ----------
-is(C.S.length===8&&C.S.every(s=>s.L.length===6&&s.L[5].who),'8 разделов по 6 уроков, последний загадка');
+is(C.S.length===8,'8 разделов');
+is(C.S[0].L.length===9&&C.S[0].L.at(-1).who,'раздел 1: девять уроков, последний загадка');
+is(C.S.slice(1).every(s=>s.L.length===6&&s.L[5].who),'разделы 2–8 по 6 уроков, последний загадка');
 is(C.STAGES.flatMap(([,a,b])=>C.S.slice(a-1,b)).length===8,'этапы покрывают все разделы');
 for(const l of C.all){say('\n'+l.id,l.t);
+ if(l.terms){const SC=new Set(['bodies','props','pure','atom','molecule','states','react','formula','valence','eq']);
+  is(l.terms.length&&l.terms.every(t=>t.term&&t.def&&t.plain&&SC.has(t.scene)),'термин',l.id);
+  is(l.c&&l.c.a<l.c.o.length,'проверка',l.id);
+  if(l.picks)l.picks.forEach(p=>is(p.a<p.o.length&&p.o.length>1,'задание',l.id,p.q));
+  if(l.sh)for(const g of l.g){let hit=false;for(const[a,b]of g.p){for(const x of[a,b])if(x)is(l.sh.includes(x),'нет на полке',l.id,x);
+   for(const h of g.h==null?[0,1]:[g.h]){const r=rx(a,b,!!h);hit||=!r.out;is(!r.out,'вне программы',l.id,a,b)}}is(hit,'шаг недостижим',l.id,g.t)}
+  continue}
  if(l.who){const w=l.who,sg={};is(w.o.length>2,'мало вариантов',l.id);
   for(const u of w.o)for(const t of w.te){const o=w.obs[u+'|'+t];is(o,'нет наблюдения',l.id,u,t);(sg[u]??='');sg[u]+=o+'/';if(w.tools){is(w.tools[t],'нет прибора',t);continue}
    const r=rx(u,t,Array.isArray(w.h)?w.h.includes(t):!!w.h);say(' ',u,t,r.ok?eq(r):r.ind?'инд '+r.cw:'нет','|',o);
