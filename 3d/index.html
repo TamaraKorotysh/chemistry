@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Химический стакан в 3D</title>
+<meta name="claude:search" content="Интерактивная 3D-сцена по школьной химии на русском. Стеклянный стакан с подсветкой на тёмном столе, три опыта: голубой осадок гидроксида меди, золотой дождь из иодида свинца и мел в кислоте. Стакан крутят пальцем или мышью и взбалтывают, под сценой уравнение и пояснения. Three.js, WebGL, virtual chemistry beaker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;700;800&family=Golos+Text:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#10151f;color:#fff;font:16px/1.45 "Golos Text",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#ui{position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:16px max(4vw,16px);pointer-events:none;gap:12px}
+#ui button{pointer-events:auto}
+h1{font:800 22px/1.1 Geologica,system-ui,sans-serif;margin:0 0 10px}
+button{font:inherit;font-weight:500;color:#fff;min-height:44px;border-radius:10px;border:2px solid #ffffff59;background:#0c1220b8;padding:4px 12px;cursor:pointer;line-height:1.2}
+button:hover{border-color:#fff}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.tabs{display:flex;gap:6px}.tabs button{flex:0 1 auto}
+.tabs [aria-pressed=true]{background:#fff;color:#10151f;border-color:#fff}
+#eq{font:700 clamp(19px,2.5vw,32px)/1.3 Geologica,system-ui,sans-serif;margin:0 0 6px}#eq span{white-space:nowrap}
+sub{font-size:.68em;line-height:0}
+#cap{margin:0 0 12px;max-width:46ch;min-height:4.35em;font-size:17px}
+#bot,h1{text-shadow:0 1px 10px #000c}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#fps{font-size:13px;color:#d4dbe6}
+#msg{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;pointer-events:none}
+[hidden]{display:none!important}
+@media(min-width:900px){body::after{content:"";position:fixed;z-index:0;inset:0 45% 0 0;background:linear-gradient(90deg,#0b1120d9 55%,#0b112000);pointer-events:none}#ui{z-index:1}#ui{width:43%;justify-content:center;gap:28px;padding-left:max(5vw,24px)}h1{font-size:38px;margin-bottom:18px}.tabs{flex-wrap:wrap}#cap{font-size:19px;min-height:4.4em}}
+</style></head><body>
+<canvas id="c" aria-label="Трёхмерный стакан с опытом"></canvas>
+<div id="ui"><div id="top"><h1>Химический стакан в 3D</h1><div class="tabs" id="tabs"></div></div>
+<div id="bot"><p id="eq"></p><p id="cap" aria-live="polite"></p><div class="act"><button id="again">Повторить опыт</button><button id="stir">Взболтать</button><span id="fps"></span></div></div></div>
+<p id="msg">Готовим стол…</p>
+
+<script type="module">
+const $=i=>document.getElementById(i),msg=$('msg');
+const F=s=>s.replace(/([A-Za-z)])(\d+)/g,'$1<sub>$2</sub>');
+let THREE;
+try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js')}catch(e){msg.textContent='Не загрузилась 3D-библиотека. Проверь интернет и обнови страницу.';throw e}
+
+// ---------- опыты: вся сцена зависит только от времени t ----------
+const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
+const POUR=[1.7,4.3],LV0=1.25,LV1=1.75;
+const EXP=[
+{tab:'Голубой осадок',eq:['CuSO4','+','2NaOH','→','Cu(OH)2↓','+','Na2SO4'],len:15,pour:true,sedCol:'#3f9be8',cloud:'#58b2f5',tubeTint:'#e4f2f6',
+ cap:[[0,'В стакане раствор сульфата меди(II). Голубой цвет ему дают ионы меди.'],[1.5,'Приливаем щёлочь: раствор NaOH бесцветный.'],[2.9,'Мгновенно появляются голубые хлопья. Это нерастворимый гидроксид меди(II).'],[8,'Хлопья оседают, а раствор светлеет: ионы меди ушли в осадок.']],
+ at(t){const f=sm(2.1,4.6,t),s=sm(5.5,13.5,t);return{tint:['#48aef0','#d9edf3',sm(2.4,9,t)],plume:sm(2.05,2.8,t)*(1-sm(4.3,6,t)),depth:sm(2.05,3.6,t),fog:f*(1-.8*s),top:mix(1,.2,s),sed:.42*sm(4,13,t),clump:1,heat:0,flakes:0,chalk:0}}},
+{tab:'Золотой дождь',eq:['Pb(NO3)2','+','2KI','→','PbI2↓','+','2KNO3'],len:22,pour:true,sedCol:'#f0b400',cloud:'#ffd21c',tubeTint:'#e9f2f4',
+ cap:[[0,'В стакане бесцветный раствор нитрата свинца(II).'],[1.5,'Приливаем иодид калия. Он тоже бесцветный.'],[2.9,'Два прозрачных раствора дают ярко-жёлтый осадок иодида свинца.'],[6,'Включаем нагрев: в горячей воде PbI₂ растворяется, и муть исчезает.'],[10,'Остужаем. Иодид свинца возвращается золотыми кристалликами.']],
+ at(t){const h=sm(6,9.2,t);return{tint:['#e6f2f4','#f3eed0',sm(2.4,4,t)],plume:sm(2.05,2.8,t)*(1-sm(4.3,6,t)),depth:sm(2.05,3.6,t),fog:.9*sm(2.1,4.6,t)*(1-h),top:1,sed:.13*sm(4,6,t)*(1-h)+.2*sm(13,22,t),clump:.25,heat:sm(5.8,7,t)*(1-sm(9.3,11,t)),flakes:Math.max(0,t-9.8),chalk:0}}},
+{tab:'Мел и кислота',eq:['CaCO3','+','2HCl','→','CaCl2','+','CO2↑','+','H2O'],len:17,pour:false,sedCol:'#ffffff',cloud:'#eef3f5',tubeTint:'#fff',
+ cap:[[0,'В стакане соляная кислота. Сейчас в неё упадут кусочки мела.'],[2,'Мел шипит: кислота вытесняет углекислый газ CO₂.'],[6,'Кусочки тают на глазах. Карбонат кальция превращается в растворимый хлорид.'],[13,'Мел исчез, пузырьки закончились. Остался прозрачный раствор CaCl₂.']],
+ at(t){return{tint:['#dfeff2','#dfeff2',0],plume:0,depth:0,fog:.1*sm(2,4,t)*(1-sm(9,14,t)),top:1,sed:0,clump:.1,heat:0,flakes:0,chalk:t<.001?.001:t}}}];
+
+// ---------- общий GLSL ----------
+const L=new THREE.Vector3(.3,1,-.8).normalize();
+const STUDIO=`
+const vec3 LD=vec3(${L.x.toFixed(4)},${L.y.toFixed(4)},${L.z.toFixed(4)});
+vec3 backdrop(vec3 P){float h=smoothstep(-3.6,6.,P.y);
+  vec3 c=mix(vec3(.80,.66,.66),vec3(.012,.026,.075),pow(h,.5));
+  float s=smoothstep(.1,.9,.5+.5*sin(P.x*.95+.9*sin(P.x*.37+1.3)));
+  return c*mix(1.,.6+.65*s,smoothstep(-3.4,-1.,P.y)*(1.-.6*smoothstep(2.5,7.,P.y)));}
+vec3 seen(vec3 P,vec3 d){vec3 far=d.z>-.05?vec3(.04,.05,.07):backdrop(P+d*((-14.-P.z)/d.z));
+  if(d.y>-.01)return far;vec3 Q=P-d*(P.y/d.y);
+  vec3 st=vec3(.12,.125,.14)+.22*pow(1.+d.y,4.)*vec3(1.,.92,.88);
+  return mix(far,st,smoothstep(-6.,-1.,Q.z)*step(Q.z,30.));}
+vec3 room(vec3 d){float a=atan(d.x,d.z);
+  float l=smoothstep(.10,.05,abs(a+1.13))*smoothstep(.62,.5,abs(d.y-.2));
+  float r=smoothstep(.08,.03,abs(a-1.08))*smoothstep(.55,.45,abs(d.y-.2));
+  float b=smoothstep(.5,.58,d.y)*smoothstep(.84,.76,d.y)*step(d.z,0.);
+  return vec3(1.)*l*4.+vec3(1.,.93,.85)*r*2.2+b*9.+vec3(.1,.12,.15);}
+vec3 fin(vec3 c){c=max(c,0.);float p=max(c.r,max(c.g,c.b));if(p>.76){float n=1.-.24*.24/(p+.24-.76);c*=n/p;c=mix(c,vec3(n),.35*(1.-1./(.15*(p-n)+1.)));}
+  return mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));}
+uniform sampler2D tN;
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec2 u=i.xy+vec2(37.,17.)*i.z+f.xy;vec2 r=textureLod(tN,(u+.5)/256.,0.).yx;return mix(r.x,r.y,f.z);}`;
+const VS='varying vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}';
+
+// шум: в канале G тот же шум, сдвинутый на слой
+const nd=new Uint8Array(256*256*4),nr=new Uint8Array(65536);let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+for(let i=0;i<65536;i++)nr[i]=rnd()*256;
+for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(y*256+x)*4;nd[i]=nr[y*256+x];nd[i+1]=nr[((y-17)&255)*256+((x-37)&255)];nd[i+3]=255}
+const tN=new THREE.DataTexture(nd,256,256);tN.wrapS=tN.wrapT=THREE.RepeatWrapping;tN.minFilter=tN.magFilter=THREE.LinearFilter;tN.needsUpdate=true;
+
+let R;try{R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'})}catch(e){msg.textContent='Это устройство не поддерживает 3D. На обычном сайте останется плоский стакан.';throw e}
+R.outputColorSpace=THREE.LinearSRGBColorSpace;
+const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,1,80);
+const U={tN:{value:tN},uT:{value:0}};
+const col=h=>new THREE.Color(h);   // линейные значения
+const shader=(u,fs,o={})=>new THREE.ShaderMaterial({uniforms:{...U,...u},vertexShader:o.vs||VS,fragmentShader:'varying vec3 vW,vN;'+STUDIO+fs,...o.m});
+
+// ---------- форма посуды ----------
+const BASE=.32,RI=1.17,RO=1.25,HT=3.35;
+const lathe=(p,n=72)=>new THREE.LatheGeometry(p.map(a=>new THREE.Vector2(a[0],a[1])),n);
+const arc=(cx,cy,r,a,b,n=7)=>[...Array(n+1)].map((_,i)=>{const k=a+(b-a)*i/n;return[cx+r*Math.cos(k),cy+r*Math.sin(k)]});
+const H=Math.PI/2;
+const spout=g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=sm(HT-.6,HT,y);if(k>0){const a=Math.atan2(z,-x),r=Math.hypot(x,z),q=r+.26*k*Math.exp(-a*a/.05);p.setXYZ(i,x/r*q,y-.04*k*Math.exp(-a*a/.05),z/r*q)}}g.computeVertexNormals();return g};
+const spin=new THREE.Group();S.add(spin);
+
+// фон и стол
+const back=new THREE.Mesh(new THREE.PlaneGeometry(160,70),shader({},'void main(){gl_FragColor=vec4(fin(backdrop(vW)),1.);}'));back.position.set(0,10,-14);S.add(back);
+const uS={uLvl:{value:1},uCast:{value:col('#fff')},uDim:{value:0},uHeat:{value:0},uGlint:{value:0}};
+const table=new THREE.Mesh(new THREE.PlaneGeometry(120,34),shader(uS,`uniform float uLvl,uDim,uHeat,uGlint,uT;uniform vec3 uCast;
+float caus(vec2 uv,float t){vec2 p=mod(uv*6.2831853,6.2831853)-250.,i=p;float c=1.;for(int n=0;n<3;n++){float tt=t*(1.-3.5/float(n+1));i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));c+=1./length(vec2(p.x/(sin(i.x+tt)/.005),p.y/(cos(i.y+tt)/.005)));}return pow(abs(1.17-pow(c/3.,1.4)),8.);}
+void main(){vec3 V=normalize(cameraPosition-vW);
+  float g=ns(vec3(vW.xz*38.,1.))*ns(vec3(vW.xz*15.,4.));vec3 stone=vec3(.115,.118,.13)*(.85+.45*g);
+  vec2 lh=normalize(LD.xz),q=vW.xz;float al=-dot(q,lh),lat=abs(q.x*lh.y-q.y*lh.x)/${RO.toFixed(2)};
+  float bow=sqrt(max(1.-lat*lat,0.))*${RO.toFixed(2)},h=(al-bow*.2)*LD.y/length(LD.xz),w=.05+.06*max(al,0.);
+  float in_=smoothstep(1.+w,1.-w,lat)*smoothstep(-1.3,-.6,al),liq=in_*smoothstep(uLvl+w*2.,uLvl-w*2.,h),gl=in_*smoothstep(${HT.toFixed(2)}+w*3.,${HT.toFixed(2)}-w*3.,h);
+  vec3 light=vec3(1.);light*=mix(1.,.62+.5*smoothstep(.75,.2,lat),gl);light*=mix(1.,.45,gl*smoothstep(.1,.0,abs(lat-.96)));
+  float ca=min(caus(vW.xz*.4,uT*.5),2.5);
+  vec3 pool=uCast*(2.2+5.5*pow(max(1.-lat*lat,0.),1.5))*(.55+1.5*ca);light=mix(light,mix(pool,uCast*.5,uDim),liq*.92);
+  float d=length(q);float con=1.-.75*exp(-max(d-1.5,0.)*3.5);
+  vec3 c=stone*(vec3(.36,.42,.55)+vec3(1.35,1.2,1.08)*light)*con;
+  c+=uCast*.05*exp(-length(q-vec2(-.4,1.9))*.55)*(1.-uDim*.5);
+  c+=vec3(1.,.22,.04)*uHeat*.5*exp(-max(d-1.5,0.)*1.8);
+  c+=backdrop(vW+reflect(-V,vec3(0.,1.,0.))*((vW.z+14.)/max(V.z,.05)))*(.012+.24*pow(1.-V.y,4.));
+  c=mix(c,seen(vW,-V),smoothstep(-2.,-6.,vW.z));
+  gl_FragColor=vec4(fin(c*(1.-.4*smoothstep(5.,16.,length(q)))),1.);}`));
+table.rotation.x=-H;table.position.set(0,0,11);S.add(table);
+
+// плитка с нагревом
+const plate=new THREE.Mesh(lathe([[0,.15],[1.16,.15],[1.2,.15],[1.5,.15],...arc(1.5,.1,.05,H,0),[1.55,0]]),shader({uHeat:uS.uHeat},`uniform float uHeat;void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;float r=length(vW.xz);
+ vec3 c=vec3(.028,.03,.036)*(1.+1.2*max(dot(N,LD),0.))+room(reflect(-V,N))*(.015+.12*pow(1.-max(dot(N,V),0.),4.));
+ float ring=smoothstep(.06,.0,abs(r-1.38));c+=ring*mix(vec3(.05),vec3(3.2,.55,.08),uHeat)*step(.14,vW.y);c+=vec3(1.4,.2,.03)*uHeat*smoothstep(1.6,1.,r)*.6;
+ gl_FragColor=vec4(fin(c),1.);}`,{m:{side:THREE.DoubleSide}}));S.add(plate);
+
+// толстое дно стакана
+const foot=new THREE.Mesh(lathe([...arc(RO-.12,.15+.12,.12,-H,0),[RO,BASE],[0,BASE]]),shader({uCast:uS.uCast,uHeat:uS.uHeat},`uniform vec3 uCast;uniform float uHeat;void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;float nv=dot(N,V);
+ vec3 c=seen(vW,refract(-V,N,.66))*.55+uCast*(.12+.5*pow(nv,2.))*.6;c*=mix(vec3(.12,.2,.22),vec3(1.),smoothstep(0.,.55,nv));c+=room(reflect(-V,N))*(.04+.7*pow(1.-nv,5.))*.7+vec3(1.,.2,.03)*uHeat*.5;gl_FragColor=vec4(fin(c),1.);}`));spin.add(foot);
+
+// ---------- жидкость: луч проходит сквозь неё, муть и осадок считаются в объёме ----------
+const LIQ=`uniform vec3 uB,uA;uniform float uRad,uLevel,uT,uChurn;uniform vec4 uRing;uniform vec2 uSl;uniform float uMen;
+float fromAxis(vec3 P){vec3 q=P-uB;return length(q-dot(q,uA)*uA);}
+float surfY(vec3 P){vec3 q=P-uB;float r=length(P.xz-uRing.xy);
+ return uLevel+uRing.z*sin(r*12.-uT*17.)/(1.+r*3.)+dot(q.xz,uSl)+uRing.w*(ns(vec3(q.xz*9.,uT*7.))-.5)+uMen*exp(min(fromAxis(P)-uRad,0.)/.07);}`;
+const LUMP=`float lump(vec3 X,float r,float k){float l=length(X);vec3 n=X/max(l,1e-4);vec3 a=abs(n);float bx=1./max(a.x*.95+a.y*.35,max(a.y*1.15+a.z*.3,a.z*.9+a.x*.4));return l-r*min(bx*.78,1.)*(.8+.28*ns(n*2.6+k*7.)+.08*ns(n*9.+k));}
+vec3 chalk(vec3 X,float r,float k){vec2 e=vec2(.02*r+.002,0.);vec3 n=normalize(vec3(lump(X+e.xyy,r,k)-lump(X-e.xyy,r,k),lump(X+e.yxy,r,k)-lump(X-e.yxy,r,k),lump(X+e.yyx,r,k)-lump(X-e.yyx,r,k)));return vec3(.97,.95,.9)*(.26+.8*max(dot(n,LD),0.)+.3*max(dot(n,vec3(-.5,.2,.84)),0.)-.12*ns(X*30./max(r,.05)*.3));}`;
+function liquid(geo,rad,vol){
+  const u={uB:{value:new THREE.Vector3()},uA:{value:new THREE.Vector3(0,1,0)},uRad:{value:rad},uMen:{value:vol?.045:0},uLevel:{value:1},uChurn:{value:0},uRing:{value:new THREE.Vector4(0,0,0,0)},uSl:{value:new THREE.Vector2()},uTint:{value:col('#fff')},
+    uCC:{value:col('#fff')},uSC:{value:col('#fff')},uFog:{value:0},uTop:{value:1},uSed:{value:0},uPl:{value:new THREE.Vector4()},uClump:{value:0},uSpin:{value:0},uBl:{value:[0,1,2].map(()=>new THREE.Vector4())}};
+  const m=new THREE.Mesh(geo,shader(u,`uniform mat4 projectionMatrix;uniform vec3 uTint,uCC,uSC;uniform float uFog,uTop,uSed,uClump,uSpin;uniform vec4 uPl,uBl[3];${LIQ}
+  vec3 rot(vec3 q){float a=-uSpin-uT*.05,c=cos(a),s=sin(a);return vec3(c*q.x+s*q.z,q.y,c*q.z-s*q.x);}
+  ${vol?`float dens(vec3 P){vec3 q=P-uB;float H=uLevel-uB.y,y=q.y/H;vec3 r=rot(q);
+    vec3 w=r*2.1+vec3(0.,uT*.22,0.);float n=ns(w+1.4*ns(w*.7+3.));n=.62*n+.38*ns(w*2.7+vec3(uT*.15));
+    float edge=uTop+.22*(n-.5);
+    float fog=uFog*smoothstep(edge+.07,edge-.07,y)*mix(1.,smoothstep(.36,.62,n)*2.2,uClump);
+    float d=length(q.xz-uPl.xy*mix(1.,.3,1.-y))/(.16+.75*(1.-y)*uPl.w),pl=uPl.z*smoothstep(1.,.35,d+(n-.5)*1.1)*smoothstep(1.-uPl.w-.1,1.-uPl.w+.1,y+(n-.5)*.25);
+    return 3.4*fog+9.*pl*smoothstep(.25,.6,n);}
+  float sedH(vec3 q){vec3 r=rot(q);return uSed*(.78+.5*ns(vec3(r.xz*2.2,2.))+.16*ns(vec3(r.xz*8.,5.)))-.02;}`:''}
+  ${LUMP}
+  vec3 through(vec3 P,vec3 d,out float len){
+    vec3 T=vec3(1.),own=vec3(0.);len=0.;
+    for(int i=0;i<2;i++){
+      vec3 q=P-uB;float qa=dot(q,uA),da=dot(d,uA);vec3 qp=q-qa*uA,dp=d-da*uA;
+      float aa=max(dot(dp,dp),1e-5),bb=dot(qp,dp),t=(-bb+sqrt(max(bb*bb-aa*(dot(qp,qp)-uRad*uRad),0.)))/aa;bool fl=false,up=false;
+      if(da<0.&&-qa/da<t){t=max(-qa/da,0.);fl=true;}
+      if(d.y>0.){float tt=(surfY(P)-P.y)/d.y;if(tt<t){t=max(tt,0.);up=true;fl=false;}}
+      ${vol?`int bl=-1;for(int k=0;k<3;k++){vec4 s=uBl[k];vec3 oc=P-s.xyz;float ob=dot(oc,d),h=ob*ob-dot(oc,oc)+s.w*s.w;if(s.w>.01&&h>0.){float tt=max(-ob-sqrt(h),0.),D=1.;for(int m=0;m<12;m++){vec3 X=oc+d*tt;D=lump(X,s.w,float(k));if(D<.006||tt>-ob+sqrt(h))break;tt+=D*.75;}if(D<.012&&tt<t){t=tt;bl=k;}}}
+      if(uFog+uPl.z+uSed>.004){float dt=t/16.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+        for(int s=0;s<16;s++){vec3 X=P+d*dt*(float(s)+j);vec3 qx=X-uB;
+          float sh=sedH(qx);if(uSed>.004&&qx.y<sh){vec2 e=vec2(.05,0.);vec3 n=normalize(vec3(sedH(qx-e.xyy)-sedH(qx+e.xyy),.1,sedH(qx-e.yyx)-sedH(qx+e.yyx)));
+            float l=.3+.6*max(dot(n,LD),0.)+.42*ns(rot(qx)*9.)*ns(rot(qx)*21.)*2.+.25*smoothstep(sh-.25,sh,qx.y);return own+T*uSC*l;}
+          float a=dens(X);if(a>.01){float b=dens(X+LD*.22);float al=1.-exp(-a*dt);vec3 lit=uCC*(.42+.95*exp(-b*.55));own+=T*al*lit;T*=1.-al;}
+          T*=pow(uTint,vec3(dt));if(max(T.r,T.g)<.02)break;}
+      }else T*=pow(uTint,vec3(t));`:'T*=pow(uTint,vec3(t));'}
+      own+=T*(1.-exp(-1.2*t))*uTint*uTint*.16;len+=t;P+=d*t;
+      ${vol?`if(bl>=0){return own+T*chalk(P-uBl[bl].xyz,uBl[bl].w,float(bl));}`:''}
+      if(up){d.y=-d.y;P.y-=.006;continue;}
+      if(fl)return own+T*(seen(P,d)+uTint*.4);
+      vec3 n=normalize(P-uB-dot(P-uB,uA)*uA);float sq=abs(dot(d,n)),st=smoothstep(.05,0.,abs(abs(n.x)-.62))*step(n.z,0.);
+      return own+T*(seen(P,d)*1.3*(.45+.55*sq)+.4*st);
+    }return own+T*seen(P,d);}
+  void main(){if(vW.y>surfY(vW))discard;
+    vec3 E=cameraPosition,rd=normalize(vW-E),P=vW,N=normalize(vN);float len;bool top=!gl_FrontFacing;gl_FragDepth=gl_FragCoord.z;
+    if(top){float t=(uLevel+(uMen>0.?.05+length(uSl)*uRad:0.)-E.y)/rd.y,sl=uMen>0.?.22+length(uSl):0.;for(int i=0;i<10;i++){vec3 Q=E+rd*t;t+=(Q.y-surfY(Q))/(sl*length(rd.xz)-rd.y);}P=E+rd*t;
+      if(fromAxis(P)>uRad*1.01)discard;vec2 e=vec2(.015,0.);N=normalize(vec3(surfY(P-e.xyy)-surfY(P+e.xyy),2.*e.x,surfY(P-e.yyx)-surfY(P+e.yyx)));
+      vec4 cl=projectionMatrix*viewMatrix*vec4(P,1.);gl_FragDepth=cl.z/cl.w*.5+.5;}
+    float nv=max(dot(N,-rd),0.);vec3 c=through(P-N*3e-3,refract(rd,N,.75),len);
+    if(top)c=mix(c,seen(P,reflect(rd,N))+min(room(reflect(rd,N)),vec3(2.))*.5,.02+.98*pow(1.-nv,5.));
+    else{float un=surfY(vW)-vW.y;c*=(.6+.5*pow(nv,1.5))*(1.06-.16*smoothstep(0.,2.2,un));c=mix(c*(1.-.25*smoothstep(.09,.03,un)),vec3(1.15),.7*smoothstep(.028,.008,un));}
+    gl_FragColor=vec4(fin(c),1.);}`,{m:{side:THREE.DoubleSide}}));
+  m.frustumCulled=false;m.userData.u=u;S.add(m);return m;
+}
+const bg=new THREE.CylinderGeometry(RI-.005,RI-.005,HT-BASE-.1,72,1);bg.translate(0,(HT-BASE-.1)/2,0);
+const beakL=liquid(bg,RI-.005,true);beakL.position.y=BASE;const bu=beakL.userData.u;bu.uB.value.set(0,BASE,0);
+
+// ---------- стекло ----------
+const glassMat=(side)=>shader({},`void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;float nv=dot(N,V),f=.04+.96*pow(1.-nv,5.);
+  float a=.62*pow(1.-nv,3.2)+.03;vec3 c=room(reflect(-V,N))*min(f*.9,.42);
+  gl_FragColor=vec4(fin(c)*(1.-.15*a)+vec3(.02,.05,.06)*a,a);}`,{m:{side,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor}});
+const gM=[glassMat(THREE.BackSide),glassMat(THREE.FrontSide)];
+function glassObj(g,par,ord){gM.forEach((m,i)=>{const o=new THREE.Mesh(g,m);o.renderOrder=ord+i*5;par.add(o)})}
+glassObj(spout(lathe([[RO,.28],...Array.from({length:14},(_,i)=>[RO,.4+i*(HT-.75)/13]),[RO,HT-.2],[RO+.02,HT-.1],[RO+.08,HT-.03],...arc(RO+.06,HT,.035,-.6,Math.PI,8),[RI+.02,HT-.08],[RI,HT-.2],[RI,BASE]],96)),spin,1);
+// деления
+{const c=document.createElement('canvas');c.width=512;c.height=1024;const x=c.getContext('2d');x.strokeStyle=x.fillStyle='#fff';x.lineCap='round';x.textBaseline='middle';
+ const hh=2.5;for(let i=1;i<=10;i++){const y=1024-i/10.5*1024,b=i%2===0;x.lineWidth=b?9:6;x.beginPath();x.moveTo(300,y);x.lineTo(b?470:400,y);x.stroke();if(b){x.font='700 74px Geologica,Arial,sans-serif';x.textAlign='right';x.fillText(i*25,270,y+4)}}
+ const tx=new THREE.CanvasTexture(c);tx.anisotropy=8;const g=new THREE.CylinderGeometry(RO+.006,RO+.006,hh,24,1,true,-.62,.95);
+ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:.82,depthWrite:false}));m.position.y=BASE+hh/2;m.renderOrder=8;spin.add(m)}
+
+// ---------- пробирка и струя ----------
+const TL=2.7,TR=.36,tube=new THREE.Group();S.add(tube);
+glassObj(lathe([...arc(0,TR+.05,TR+.05,-H,0,10),[TR+.05,TL-.12],[TR+.07,TL-.05],...arc(TR+.07,TL,.04,-1,Math.PI,6),[TR,TL-.1],[TR,TR+.05],...arc(0,TR+.05,TR,0,-H,10)],40),tube,12);
+const tubeL=liquid(lathe([...arc(0,TR+.05,TR-.01,-H,0,10),[TR-.01,TL-.03],[0,TL-.03]],40),TR-.01,false),tu=tubeL.userData.u;
+const uJ={uP:{value:new THREE.Vector3()},uV:{value:new THREE.Vector3()},uS:{value:new THREE.Vector2()},uTint:{value:col('#e4f2f6')}};
+const sg=new THREE.CylinderGeometry(1,1,1,12,40,true);sg.translate(0,.5,0);
+const jet=new THREE.Mesh(sg,shader(uJ,`uniform vec3 uTint;void main(){vec3 V=normalize(cameraPosition-vW),N=normalize(vN);if(dot(N,V)<0.)N=-N;float nv=dot(N,V);
+ vec3 c=uTint*(.12+1.05*seen(vW,refract(-V,N,.75)))*(.45+.6*nv)+min(room(reflect(-V,N)),vec3(6.))*(.03+.5*pow(1.-nv,4.));gl_FragColor=vec4(fin(c),1.);}`,
+ {vs:`varying vec3 vW,vN;uniform vec3 uP,uV;uniform vec2 uS;uniform float uT;void main(){float s=mix(uS.x,uS.y,position.y);vec3 c=uP+uV*s+vec3(0.,-11.*s*s,0.),t=normalize(uV+vec3(0.,-22.*s-.01,0.)),b=vec3(0.,0.,1.),n=normalize(cross(b,t));
+ float r=(.085/sqrt(1.+s*5.))*(1.+.12*sin(s*40.-uT*30.))*smoothstep(-.01,.03,uS.y-uS.x);vN=n*position.x+b*position.z;vW=c+vN*r;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`}));jet.frustumCulled=false;S.add(jet);
+
+// ---------- мел над водой ----------
+const CH=[[-.42,.3,.3,1.1],[.36,.12,.36,1.35],[-.02,-.38,.27,1.6]]; // x z радиус время падения
+const chalkG=new THREE.IcosahedronGeometry(1,5);
+const chalkM=CH.map((c,i)=>{const m=new THREE.Mesh(chalkG,shader({uC:{value:new THREE.Vector3()}},`uniform vec3 uC;${LUMP}void main(){vec3 d=normalize(vW-cameraPosition),X=vW-uC;float D=1.;for(int m=0;m<14;m++){D=lump(X,${c[2]},${i}.);if(D<.006)break;X+=d*D*.75;}if(D>.02)discard;gl_FragColor=vec4(fin(chalk(X,${c[2]},${i}.)),1.);}`));S.add(m);return m});
+
+// ---------- чешуйки и пузырьки ----------
+const NP=420,pg=new THREE.BufferGeometry(),pp=new Float32Array(NP*3),pd=new Float32Array(NP*3);
+pg.setAttribute('position',new THREE.BufferAttribute(pp,3));pg.setAttribute('d',new THREE.BufferAttribute(pd,3)); // размер, вид, фаза
+const uP={uPx:{value:1}};
+const pts=new THREE.Points(pg,new THREE.ShaderMaterial({uniforms:uP,transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+ vertexShader:'attribute vec3 d;varying vec3 vD;uniform float uPx;void main(){vD=d;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=d.x>0.?projectionMatrix*m:vec4(2.,2.,2.,1.);gl_PointSize=max(d.x*uPx/-m.z,1.5);}',
+ fragmentShader:`varying vec3 vD;void main(){vec2 p=gl_PointCoord*2.-1.;
+ if(vD.y<.5){float a=vD.z,c=cos(a*.37),s=sin(a*.37);p=mat2(c,-s,s,c)*p;float tilt=sin(a);p.y/=max(abs(tilt),.16);vec2 q=abs(p);float hx=max(q.x*.866+q.y*.5,q.y);float k=smoothstep(.95,.75,hx);
+  float g=pow(abs(sin(a*1.3+.6)),14.);vec3 col=mix(vec3(.82,.5,.02),vec3(1.,.86,.25),.5+.5*tilt)+g*vec3(1.,.9,.6);gl_FragColor=vec4(min(col,1.)*k,k*.95);}
+ else{float r=length(p);if(r>1.)discard;float ring=smoothstep(.55,.92,r)*smoothstep(1.,.93,r),hl=smoothstep(.3,.08,length(p-vec2(-.35,-.4))),lo=smoothstep(.45,.1,length(p-vec2(.25,.4)));float a=ring*.5+.1+hl*.8+lo*.2;gl_FragColor=vec4(vec3(.93,.97,1.)*(ring*.42+.1+hl*.85+lo*.2),a*.8);}}`}));
+pts.frustumCulled=false;pts.renderOrder=7;S.add(pts);
+sd=99;const PR=Array.from({length:NP},()=>[rnd(),rnd(),rnd(),rnd(),rnd()]);
+
+// ---------- кадр ----------
+let ex=0,T0=0,cur=0,yaw=.35,vyaw=0,pitch=.2,slosh=[0,0],sv=[0,0],stirAt=-99,stirKind=0,clock=0,view=null,playing=true;
+const lip=new THREE.Vector3(.86,4.05,0),ca=col('#fff'),cb=col('#fff');
+function chalkState(i,t){const[x,z,r,t0]=CH[i],k=t-t0,lvl=BASE+LV0+.18;if(k<0)return null;
+  let y=5.6-9*k*k;if(y<lvl){const ti=Math.sqrt((5.6-lvl)/9),kk=k-ti;y=Math.max(BASE+r*.85,lvl-1.5*kk)}
+  const eat=sm(t0+1,t0+11.2,t);const rr=r*Math.pow(1-eat,.55);if(y<BASE+1)y=Math.min(y,BASE+Math.max(r*.85,0));y=y<BASE+.5?BASE+rr*.85:y;return{x,y,z,r:eat>=1?0:rr,t0:t0+.75,in:y<lvl-.05}}
+function frame(t){
+  const e=EXP[ex],s=e.at(t);U.uT.value=clock;
+  const st=clock-stirAt,stir=stirKind?Math.exp(-st*.42)*sm(0,.5,st):0,shake=stirKind?Math.exp(-st*2.2)*sm(0,.15,st):0;
+  // уровень и пробирка
+  const pr=e.pour?Math.min(1,Math.max(0,(t-POUR[0]-.35)/(POUR[1]-POUR[0]-.2))):0,splash=ex===2?CH.reduce((n,c)=>{const k=t-c[3]-.64;return n+(k>0?Math.exp(-k*2.5):0)},0):0;
+  const lev=BASE+(ex===2?LV0+.12+.06*sm(1.7,2.4,t)-.05*sm(4,13,t):mix(LV0,LV1,pr));
+  bu.uLevel.value=lev;
+  const pouring=e.pour?sm(POUR[0]+.3,POUR[0]+.5,t)*(1-sm(POUR[1]-.1,POUR[1]+.15,t)):0;
+  if(e.pour){
+    const inn=sm(.5,1.6,t),out=sm(4.5,5.6,t);
+    const th=mix(mix(.5,1.12,sm(.9,POUR[0]+.1,t)),1.68,Math.min(1,Math.max(0,(t-POUR[0]-.1)/(POUR[1]-POUR[0]))))-.9*out;
+    const off=(1-inn)*4.5+out*5,axis=new THREE.Vector3(-Math.sin(th),Math.cos(th),0).negate();axis.x=-Math.sin(th);axis.y=Math.cos(th);
+    // точка слива (нижний край горлышка) держится на месте
+    const ed=new THREE.Vector3(-Math.cos(th),-Math.sin(th),0).multiplyScalar(TR),lp=lip.clone().add(new THREE.Vector3(off,off*.45,0));
+    const base=lp.clone().sub(ed).addScaledVector(axis,-TL);
+    tube.position.copy(base);tube.rotation.z=th;tubeL.position.copy(base);tubeL.rotation.z=th;
+    tu.uB.value.copy(base).addScaledVector(axis,.06);tu.uA.value.copy(axis);tu.uTint.value.set(e.tubeTint);
+    tu.uLevel.value=t>POUR[1]+.1?-9:Math.min(base.y+1.75*axis.y,lp.y+.015);
+    tube.visible=tubeL.visible=off<4.4&&t>.5;
+    uJ.uP.value.copy(lp);uJ.uV.value.set(-.95,-.1,0);const fall=Math.sqrt((lp.y-lev)/11);
+    uJ.uS.value.set(Math.min(fall,Math.max(0,t-POUR[1]+.05)),Math.min(fall,Math.max(0,t-POUR[0]-.2)));jet.visible=uJ.uS.value.y>uJ.uS.value.x+.005;
+    uJ.uTint.value.set(e.tubeTint);
+    const lx=lp.x-.95*fall;bu.uRing.value.set(lx,0,.03*pouring,.05*pouring+.1*shake);bu.uPl.value.set(lx,0,s.plume,s.depth);
+  }else{tube.visible=tubeL.visible=jet.visible=false;bu.uRing.value.set(0,0,.03*splash,.1*shake+.035*sm(1.9,2.8,t)*(1-sm(9,13,t)));bu.uPl.value.set(0,0,0,0)}
+  bu.uSl.value.set(slosh[0]+shake*.16*Math.sin(clock*13),slosh[1]+shake*.1*Math.cos(clock*11));
+  bu.uTint.value.copy(ca.set(s.tint[0])).lerp(cb.set(s.tint[1]),s.tint[2]);
+  bu.uCC.value.set(e.cloud);bu.uSC.value.set(e.sedCol);
+  const can=s.sed>.02;bu.uFog.value=Math.max(s.fog,can?stir*.95:0);bu.uTop.value=can?mix(s.top,1,Math.min(1,stir*1.6)):s.top;bu.uSed.value=s.sed*(1-.85*stir);
+  bu.uClump.value=s.clump;bu.uSpin.value=yaw+(stirKind?2.5*(1-Math.exp(-st*.5)):0);
+  uS.uHeat.value=s.heat;uS.uLvl.value=lev;uS.uDim.value=Math.min(1,bu.uFog.value*.85+s.sed*.8);
+  const k=uS.uDim.value,c=bu.uTint.value;uS.uCast.value.setRGB(c.r**2.2,c.g**2.2,c.b**2.2).lerp(cb.set(e.cloud),k*.8);
+  spin.rotation.y=yaw;
+  // частицы
+  let n=0;const put=(x,y,z,sz,kd,ph)=>{pp[n*3]=x;pp[n*3+1]=y;pp[n*3+2]=z;pd[n*3]=sz;pd[n*3+1]=kd;pd[n*3+2]=ph;n++};
+  if(s.flakes>0){const ft=s.flakes,lift=stirKind&&st<60?st:1e3;
+    for(const q of PR){const born=q[0]*7;if(ft<born)continue;const a0=q[1]*6.283,r=.98*Math.sqrt(q[2])*.98,v=.13+.2*q[3];
+      const fly=Math.min(ft-born,lift*1+(lift<1e3?-q[4]*1.2:0)),H=lev-BASE-.12,from=lift<1e3?H*(.25+.75*q[0])*sm(-1.2,.6,fly):H;
+      let y=from-v*Math.max(0,fly);const floor=.04+.17*q[4]*sm(13,22,t);const rest=y<floor;if(rest)y=floor;
+      const sw=a0+yaw+(rest?0:.35*Math.sin(clock*.6+q[4]*9)*.4)+(lift<1e3?3*(1-Math.exp(-lift*.5)):0);
+      const gr=sm(0,1.2,ft-born);put(Math.cos(sw)*r,BASE+y,Math.sin(sw)*r,(.045+.05*q[3])*gr,0,rest?q[1]*40+yaw*2:q[1]*40+clock*(1.6+2.4*q[2]))}}
+  bu.uBl.value.forEach(b=>b.w=0);chalkM.forEach(m=>m.visible=false);
+  if(ex===2){const cs=CH.map((_,i)=>chalkState(i,t));const cy=Math.cos(-yaw),sy=Math.sin(-yaw),ro=(x,z)=>[x*cy-z*sy,x*sy+z*cy];
+    cs.forEach((c,i)=>{if(!c||c.r<=.01)return;const[x,z]=ro(c.x,c.z);c.wx=x;c.wz=z;if(c.in)bu.uBl.value[i].set(x,c.y,z,c.r);else{const m=chalkM[i];m.visible=true;m.position.set(x,c.y,z);m.scale.setScalar(c.r);m.material.uniforms.uC.value.copy(m.position)}});
+    for(let i=0;i<330;i++){const q=PR[i],c=cs[i%3];if(!c||!c.in)continue;const rise=1.1+.9*q[0],per=2.2/rise,ph=(t-c.t0)/per+q[1]*1.3,cyc=Math.floor(ph);if(cyc<0||t<c.t0+q[1]*.8)continue;
+      const age=(ph-cyc)*per;if(CH[i%3][2]*q[4]*1.1>c.r+.04||c.r<=.01)continue;
+      const a=(q[2]+cyc*.618)*6.283,y0=c.y+c.r*(.2+.7*q[3]),rr=c.r*.8*Math.sqrt(1-Math.min(.9,q[3]*q[3])),y=y0+rise*age*(.6+.4*Math.min(1,age*2));
+      if(y>lev-.02){if(y<lev+.12){const a2=a*3.1,r2=Math.min(1.08,.25+.9*q[4]);put(Math.cos(a2)*r2,lev+.015,Math.sin(a2)*r2,.05+.07*q[0],1,0)}continue}
+      put(c.wx+Math.cos(a)*(rr+age*.1)+.035*Math.sin(clock*6+i),y,c.wz+Math.sin(a)*(rr+age*.1),(.03+.065*q[0])*(.6+.4*Math.min(1,age)),1,0)}
+  }
+  for(let i=n;i<NP;i++)pd[i*3]=0;pg.attributes.position.needsUpdate=pg.attributes.d.needsUpdate=true;pg.setDrawRange(0,Math.max(n,1));pts.visible=n>0;
+  // камера: общий план, потом ближе
+  const z=e.pour?sm(4.4,7.5,t):sm(2,5,t),vh=mix(5.5,4.35,z),vw=mix(4,3.6,z),cy=mix(2.5,1.72,z);
+  const{w,h,x,y,fw,fh}=view,need=Math.max(vh,vw*fh/fw),D=13;
+  cam.position.set(0,cy+D*Math.sin(pitch),D*Math.cos(pitch));cam.lookAt(0,cy,0);
+  cam.fov=2*Math.atan(need/2*(h/fh)/D)*180/Math.PI;cam.aspect=w/h;cam.setViewOffset(w,h,w/2-(x+fw/2),h/2-(y+fh/2),w,h);cam.updateProjectionMatrix();
+  uP.uPx.value=h*R.getPixelRatio()/(2*Math.tan(cam.fov*Math.PI/360));
+  R.render(S,cam);
+}
+// ---------- размеры и качество ----------
+let q=Math.min(devicePixelRatio||1,2);
+function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(q);R.setSize(w,h,false);
+  if(w>=900)view={w,h,x:w*.43,y:h*.04,fw:w*.55,fh:h*.92};else{const a=$('top').getBoundingClientRect().bottom+4,b=$('eq').getBoundingClientRect().top-6;view={w,h,x:0,y:a,fw:w,fh:Math.max(160,b-a)}}}
+addEventListener('resize',size);document.fonts?.ready.then(size);
+
+// ---------- интерфейс ----------
+let shown=-1;
+function caps(t){const c=EXP[ex].cap;let i=0;while(i+1<c.length&&t>=c[i+1][0])i++;if(i!==shown){shown=i;$('cap').innerHTML=c[i][1]}
+  $('stir').disabled=EXP[ex].pour?t<EXP[ex].len*.55:false}
+function go(i){ex=i;cur=0;shown=-1;stirKind=0;playing=true;$('eq').innerHTML=EXP[i].eq.map(x=>`<span>${F(x)}</span>`).join(' ');[...$('tabs').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));caps(0);size()}
+$('tabs').innerHTML=EXP.map((e,i)=>`<button data-i="${i}">${e.tab}</button>`).join('');
+$('tabs').onclick=e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)};
+$('again').onclick=()=>go(ex);$('stir').onclick=()=>{stirAt=clock;stirKind=1};
+let drag=null;const C=$('c');
+C.onpointerdown=e=>{drag=[e.clientX,e.clientY];C.setPointerCapture(e.pointerId)};
+C.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY];yaw+=dx*.009;vyaw=dx*.009*60;pitch=Math.min(.62,Math.max(.1,pitch+dy*.004));sv[0]+=dx*.012;sv[1]+=dy*.008};
+C.onpointerup=C.onpointercancel=()=>drag=null;
+addEventListener('keydown',e=>{if(e.target.closest?.('button')&&!e.key.startsWith('Arrow'))return;if(e.key==='ArrowLeft'){vyaw=-2.4;sv[0]-=.5}if(e.key==='ArrowRight'){vyaw=2.4;sv[0]+=.5}});
+
+let last=0,acc=0,fr=0,slow=0;
+function tick(now){requestAnimationFrame(tick);const raw=(now-last)/1000;last=now;if(raw>1||raw<=0)return;const dt=Math.min(raw,.05);
+  clock+=dt;cur=Math.min(cur+dt,EXP[ex].len+30);
+  if(!drag){yaw+=vyaw*dt;vyaw*=Math.exp(-dt*2.2)}
+  for(const i of[0,1]){sv[i]+=(-70*slosh[i]-2.6*sv[i])*dt;slosh[i]=Math.max(-.28,Math.min(.28,slosh[i]+sv[i]*dt))}
+  frame(cur);caps(cur);
+  acc+=raw;fr++;if(acc>1){const f=fr/acc;$('fps').textContent=Math.round(f)+' кадров/с';if(f<27&&!document.hidden){if(++slow>=2&&q>.7){q=Math.max(.7,q*.8);slow=0;size()}}else slow=0;acc=0;fr=0}
+}
+go(0);msg.hidden=true;
+window.lab={show(i,t,y){go(i);cur=t;clock=t;if(y!=null)yaw=y;size();frame(t);caps(t)},bench(n=30){const g=R.getContext(),p=new Uint8Array(4),a=performance.now();for(let i=0;i<n;i++){clock+=.016;frame(cur);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,p)}return(performance.now()-a)/n}};
+requestAnimationFrame(tick);
+</script></body></html>
