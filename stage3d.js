@@ -1,6 +1,7 @@
 /* 3D-стакан. plan() переводит результат Chem.react в сценарий, create() рисует его на three.js.
    Вся картинка зависит от времени t, нагрева hot и поворота, поэтому сцену можно открыть в любой момент. */
 const Stage3D=(()=>{
+const threeURL=typeof document!=='undefined'&&document.currentScript?new URL('vendor/three.module.min.js',document.currentScript.src):null;
 const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
 const CLR='#dfeff2',WH='#f6f8fa',NOCOL='#d3ebf7',BROWN='#a8642a';
 const LUMPS=['K','Na','Ca','CaCO3'],STRIP=['Mg','Al','Zn','Fe','Cu','Ag'],OX2=['Na2O','CaO','BaO','MgO','CuO','Fe2O3','Al2O3','ZnO'];
@@ -122,7 +123,7 @@ function plan(r,a,b,Chem){
 
 // ---------- рисование ----------
 async function create(host,opt={}){
-const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js');
+const THREE=await import(threeURL);
 const canvas=document.createElement('canvas');canvas.tabIndex=0;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Трёхмерный стакан с опытом. Поворачивается пальцем, мышью или стрелками влево и вправо');
 const R=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 if(!R.capabilities.isWebGL2)throw Error('нужен WebGL 2');
@@ -455,7 +456,7 @@ function frame(t){
 }
 
 // ---------- управление ----------
-let playing=!calm,last=0,acc=0,fr=0,slow=0,low=0,raf=0,seen=true,dead=false,drag=null;
+let playing=!calm,last=0,acc=0,fr=0,slow=0,raf=0,seen=true,dead=false,drag=null;
 const draw1=()=>{if(!dead&&w>2)frame(cur)};
 function size(){const r=host.getBoundingClientRect();if(!r.width||!r.height)return;w=r.width;h=r.height;R.setPixelRatio(q);R.setSize(w,h,false);if(!playing)draw1()}
 const ro=new ResizeObserver(size);ro.observe(host);
@@ -469,7 +470,7 @@ function tick(now){raf=0;if(dead||!playing||!seen)return;kick();const raw=(now-l
   for(const i of[0,1]){sv[i]+=(-70*slosh[i]-2.6*sv[i])*dt;slosh[i]=Math.max(-.28,Math.min(.28,slosh[i]+sv[i]*dt))}
   frame(cur);
   if(calm&&cur>Pn.len+(Pn.gold&&goldT>0?20:0)&&clock-stirAt>6){playing=false;return}
-  acc+=raw;fr++;if(acc>1){const f=fr/acc;stage.fps=f;if(f<27&&!document.hidden){if(q>.65){if(++slow>=2){q=Math.max(.65,q*.78);slow=0;size()}}else if(f<14&&++low>=5)fail('slow')}else{slow=0;low=0}acc=0;fr=0}}
+  acc+=raw;fr++;if(acc>1){const f=fr/acc;stage.fps=f;if(f<24&&!document.hidden&&q>.5){if(++slow>=2){q=Math.max(.5,q*.75);slow=0;size()}}else slow=0;acc=0;fr=0}}
 function fail(why){if(dead)return;stage.destroy();opt.onFail?.(why)}
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('context')});
 canvas.style.touchAction='pan-y';

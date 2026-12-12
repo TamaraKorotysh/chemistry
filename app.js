@@ -302,7 +302,7 @@ function glassBox(host,on){host.classList.toggle('live',on);const svg=host.query
   if(svg)svg.toggleAttribute('aria-hidden',show);if(c){c.toggleAttribute('aria-hidden',!show);c.tabIndex=show?0:-1}}
 function push3(s,r,x,y,h){if(!s)return;try{s.set(x?r||{ok:false}:{ok:false},x||null,y||null,!!h)}catch(err){console.error(err);try{s.destroy()}catch(e){}if(s===lab3){lab3=null;$('glass').classList.remove('live')}else{les3=null;$('lglass').classList.remove('live')}}}
 function boot3(){if(booted||typeof Stage3D==='undefined')return;booted=true;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const open=(host,slot,after)=>{Stage3D.create(host,{chem:chem3,reduce,onFail(){slot(null);host.classList.remove('live');glassBox(host,false)}}).then(s=>{slot(s);host.classList.add('live');glassBox(host,true);after(s)}).catch(()=>host.classList.remove('live'))};
+  const open=(host,slot,after)=>{Stage3D.create(host,{chem:chem3,reduce,onFail(){slot(null);host.classList.remove('live');glassBox(host,false)}}).then(s=>{slot(s);host.classList.add('live');glassBox(host,true);after(s)}).catch(e=>{console.error(e);host.classList.remove('live')})};
   open($('glass'),s=>{lab3=s},s=>{push3(s,a?react(a,b,heat):{ok:false},a,b,heat)});
   open($('lglass'),s=>{les3=s},()=>{if(view.startsWith('l-'))pic()})}
 
