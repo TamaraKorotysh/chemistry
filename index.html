@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Школьная химлаборатория</title>
-<meta name="claude:search" content="Интерактивный симулятор по школьной химии на русском языке. Путь от простого к сложному: восемь разделов и 48 коротких уроков с прогнозом, опытом, объяснением, проверкой и загадками. Реакции в стакане, весы и моль, конструктор атома, таблица Менделеева, модели связи и кристаллов. Есть лаборатория с 62 реактивами, журнал, тренажёр и справочник. Синий лабораторный стол и стеклянные стаканы. Virtual chemistry lab, курс химии для школьников.">
+<meta name="claude:search" content="Интерактивный симулятор по школьной химии на русском языке. Путь от простого к сложному: восемь разделов и 51 короткий урок с прогнозом, опытом, объяснением, проверкой и загадками. Реакции в стакане, весы и моль, конструктор атома, таблица Менделеева, модели связи и кристаллов. Есть лаборатория с 62 реактивами, журнал, тренажёр и справочник. Синий лабораторный стол и стеклянные стаканы. Virtual chemistry lab, курс химии для школьников.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;700;800&family=Golos+Text:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--wall:light-dark(#0b5fc7,#0b2f63);--bg:light-dark(#fff,#0c1420);--ink:light-dark(#10202f,#e8eff6);--dim:light-dark(#51606e,#a3b2c1);--line:light-dark(#c9d6e2,#2b3b4e);--soft:light-dark(#e6f1fc,#15253a);--hot:light-dark(#d3126f,#ff63a9);--onhot:light-dark(#fff,#2a0016);--blue:light-dark(#0b5fc7,#7db8ff)}
@@ -36,6 +36,21 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 .beaker.flat canvas{visibility:hidden;pointer-events:none}
 .gact{position:absolute;z-index:2;left:10px;bottom:10px;display:none;gap:8px}
 .beaker.live:not(.flat) .gact{display:flex}
+.beaker.still svg,.beaker.still canvas:not(.still),.beaker.plateon svg,.beaker.plateon canvas,.beaker:not(.still) canvas.still{visibility:hidden;pointer-events:none}
+.beaker.still .gact,.beaker.plateon .gact,.beaker.live.still .gact,.beaker.live.plateon .gact{display:none}
+.plate{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#24384c;border-radius:16px;color:#fff;padding:16px;text-align:center}
+.beaker.plateon .plate{display:flex}
+.plate em{font-style:normal;font:800 clamp(28px,4vw,52px)/1.15 Geologica,system-ui,sans-serif}
+.plate.long em{font-size:clamp(18px,2.1vw,26px);line-height:1.35}
+.plate sub{color:#ffb42b}
+.defcard{background:#fff;color:#10202f;border-radius:14px;padding:16px 18px 16px 16px;border-left:6px solid #d3126f;margin-bottom:12px}
+.defcard .kicker{margin:0 0 4px;color:#d3126f;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.defcard .term{margin:0 0 8px;color:#10202f;font:800 clamp(24px,3vw,32px)/1.05 Geologica,system-ui,sans-serif}
+.defcard .def{margin:0;font-size:18px;font-style:italic;font-weight:500}
+#lc .plain{font:700 clamp(20px,2.4vw,26px)/1.3 Geologica,system-ui,sans-serif;max-width:36ch}
+.stripdef{display:flex;flex-direction:column;gap:2px;background:#ffffff1f;border-radius:12px;padding:8px 12px;border-left:6px solid #d3126f;margin:0 0 12px}
+.stripdef b{flex:none;font:700 15px/1.3 Geologica,system-ui,sans-serif}
+.stripdef span{font-style:italic}
 .gact button{background:#0c1220cc;color:#fff;border:2px solid #ffffff80;border-radius:10px;padding:0 12px;font-size:15px;min-height:40px}
 .gact button:hover{border-color:#fff}
 .slots{display:flex;gap:8px;justify-content:center;align-items:center}
@@ -130,7 +145,7 @@ footer{background:var(--wall);color:#fff}
 #v-lesson .wall{min-height:calc(100vh - 66px);padding-block:12px 40px}
 .back{text-decoration:underline;text-underline-offset:3px;padding:0}#lt h2{margin:0 0 12px}
 #dots{list-style:none;margin-block:0 18px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#dots button{width:100%;border-top:5px solid #ffffff47;text-align:left;padding:6px 0 0;font-size:15px;font-weight:500}#dots button:not(:disabled){border-color:#fff}#dots button:disabled{cursor:default}#dots [aria-current=step]{border-color:#ffb42b!important;font-weight:700}
-.les{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px clamp(20px,4vw,56px);align-items:start}#lglass{position:sticky;top:16px}#lsvg{display:block;width:100%;max-height:430px}
+.les{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px clamp(20px,4vw,56px);align-items:start}#lglass{position:sticky;top:16px;min-height:280px}#lsvg{display:block;width:100%;max-height:430px;min-height:280px}
 #lc{outline:0}#lc h3{margin:16px 0 8px}#lc>p{margin-bottom:12px;font-size:17px}#lc .ask{font:700 clamp(22px,2.8vw,32px)/1.2 Geologica,system-ui,sans-serif;max-width:30ch;text-wrap:balance}#lc .note{font-size:16px}
 .opts{display:grid;gap:8px;max-width:560px;margin-bottom:12px}.opts button{background:#fff;color:#10202f;border-radius:10px;padding:11px 16px;text-align:left;font-weight:600;font-size:17px;line-height:1.25}.opts button:hover:not(:disabled){background:#d9ebfc}.opts .y{background:#d3126f;color:#fff}.opts .n{background:#ffffff2e;color:#fff;text-decoration:line-through}.opts button:disabled{cursor:default}.opts button:disabled:not(.y):not(.n){background:#ffffffb0}
 .opts.row{display:flex;flex-wrap:wrap}
@@ -158,7 +173,7 @@ footer{background:var(--wall);color:#fff}
 <div id="v-path"><section class="band wall hero"><div id="hook"></div><div id="jars"></div></section><div id="secs"></div>
 <section class="band soon"><div><h2>Что будет дальше</h2><p class="lead">Эти разделы ещё готовятся. Опыты к ним уже можно делать в лаборатории.</p><div id="next"></div></div></section></div>
 
-<div id="v-lesson" hidden><section class="band wall"><div id="lt"></div><ol id="dots" aria-label="Шаги урока"></ol><div class="les"><div id="lglass" class="beaker"><svg id="lsvg" role="img" aria-label="Стакан с опытом"></svg><div class="gact"><button type="button" data-act="replay">Повторить</button><button type="button" data-act="stir">Взболтать</button></div></div><div id="lc" tabindex="-1"></div></div></section></div>
+<div id="v-lesson" hidden><section class="band wall"><div id="lt"></div><ol id="dots" aria-label="Шаги урока"></ol><div class="les"><div id="lglass" class="beaker"><svg id="lsvg" role="img" aria-label="Стакан с опытом"></svg><div id="lplate" class="plate" hidden></div><div class="gact"><button type="button" data-act="replay">Повторить</button><button type="button" data-act="stir">Взболтать</button></div></div><div id="lc" tabindex="-1"></div></div></section></div>
 
 <div id="v-lab" hidden>
 <section class="band wall" id="bench"><div class="bench">
@@ -195,8 +210,9 @@ footer{background:var(--wall);color:#fff}
 <footer class="band"><p>Это модель для учёбы, а не инструкция. Опыты с хлором, щелочными металлами, кислотами и нагреванием делают только с учителем.</p></footer>
 
 <script src="chem.js"></script>
-<script src="course.js"></script>
+<script src="course.js?v=1"></script>
 <script src="labs.js"></script>
-<script src="stage3d.js?v=2"></script>
-<script src="app.js"></script>
+<script src="stage3d.js?v=3"></script>
+<script src="still3d.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body></html>

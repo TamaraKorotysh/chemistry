@@ -456,14 +456,14 @@ function frame(t){
 }
 
 // ---------- управление ----------
-let playing=!calm,last=0,acc=0,fr=0,slow=0,raf=0,seen=true,dead=false,drag=null;
+let playing=!calm,hold=false,last=0,acc=0,fr=0,slow=0,raf=0,seen=true,dead=false,drag=null;
 const draw1=()=>{if(!dead&&w>2)frame(cur)};
 function size(){const r=host.getBoundingClientRect();if(!r.width||!r.height)return;w=r.width;h=r.height;R.setPixelRatio(q);R.setSize(w,h,false);if(!playing)draw1()}
 const ro=new ResizeObserver(size);ro.observe(host);
 const io=new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;if(seen)kick()});io.observe(host);
 function goldStep(dt){if(!Pn.gold)return;if(hot>.5&&cur>6){goldT=Math.max(0,goldT-dt*5);goldD=Math.min(1,goldD+dt/3.2)}else if(goldD>.6&&!heat){goldD=1;goldT+=dt}}
 function settle(){cur=Pn.len;hot=heat?1:0;if(Pn.gold){if(heat){goldD=1;goldT=0}else if(goldD>0)goldT=30}stirAt=-99}
-function kick(){if(!raf&&!dead&&playing&&seen)raf=requestAnimationFrame(tick)}
+function kick(){if(!raf&&!dead&&playing&&seen&&!hold)raf=requestAnimationFrame(tick)}
 function tick(now){raf=0;if(dead||!playing||!seen)return;kick();const raw=(now-last)/1000;last=now;if(raw>.6||raw<=0){acc=fr=0;return}const dt=Math.min(raw,.05);
   clock+=dt;cur+=dt;hot+=((heat&&cur>=Pn.heatAt?1:0)-hot)*(1-Math.exp(-dt*1.6));goldStep(dt);
   if(!drag){yaw+=vyaw*dt;vyaw*=Math.exp(-dt*2.2)}
@@ -484,6 +484,8 @@ stage.set=(r,a,b,ht)=>{
   const go=N.key!==Pn.key||!same;ids=[a,b];heat=!!ht;
   if(go){Pn=N;goldD=goldT=0;stirAt=-99;cur=same||less?N.mixed:0;if(!same&&!less)hot=0}
   if(calm){settle();playing=false;draw1()}else kick()};
+stage.pause=()=>{hold=true;cancelAnimationFrame(raf);raf=0};
+stage.resume=()=>{if(!hold)return;hold=false;if(dead)return;if(!calm){playing=true;last=performance.now()}kick();if(calm)draw1()};
 stage.replay=()=>{cur=0;hot=0;goldD=goldT=0;stirAt=-99;playing=true;last=0;kick()};
 stage.stir=()=>{stirAt=clock;playing=true;last=0;kick()};
 stage.destroy=()=>{dead=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();canvas.remove();R.dispose()};
