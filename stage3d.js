@@ -1,10 +1,9 @@
 /* 3D-стакан. plan() переводит результат Chem.react в сценарий, create() рисует его на three.js.
    Вся картинка зависит от времени t, нагрева hot и поворота, поэтому сцену можно открыть в любой момент. */
 const Stage3D=(()=>{
-const threeURL=typeof document!=='undefined'&&document.currentScript?new URL('vendor/three.module.min.js',document.currentScript.src):null;
 const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
 const CLR='#dfeff2',WH='#f6f8fa',NOCOL='#d3ebf7',BROWN='#a8642a';
-const LUMPS=['K','Na','Ca','CaCO3'],STRIP=['Mg','Al','Zn','Fe','Cu','Ag'],OX2=['Na2O','CaO','BaO','MgO','CuO','Fe2O3','Al2O3','ZnO'];
+const LUMPS=['K','Na','Ca','CaCO3','CaC2'],STRIP=['Mg','Al','Zn','Fe','Cu','Ag'],OX2=['Na2O','CaO','BaO','MgO','CuO','Fe2O3','Al2O3','ZnO'];
 const avg=cs=>{if(!cs.length)return WH;const v=[0,0,0];cs.forEach(c=>{for(let i=0;i<3;i++)v[i]+=parseInt(c.slice(1+i*2,3+i*2),16)/cs.length});return'#'+v.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('')};
 const FLAME={K:'#b06cff',Na:'#ffc21a',Ca:'#ff5a26',Mg:'#eef4ff',Al:'#f4f7ff',Zn:'#b9f0e0',Fe:'#ff9a2e',Cu:'#3fe08a',S:'#3f6bff',P:'#fff0b0',H2:'#a9c4ff',C:'#ff6a1c'};
 
@@ -16,50 +15,51 @@ function plan(r,a,b,Chem){
   const ind=x=>x.k==='ind',met=x=>x.k==='met';
   const tint=x=>ind(x)?(x.f==='фенолфталеин'?CLR:x.col):x.cw?x.col:CLR;
   const powCol=x=>x.col===NOCOL?WH:x.col;
-  const P=ok?r.p.map(x=>({n:x[0],...info(x[1])})):[],pg=P.filter(x=>x.st==='g'||x.f==='HCl'&&!wet),prod=f=>P.some(x=>x.f===f);
+  const P=ok?r.p.map(x=>({n:x[0],...info(x[1])})).filter(x=>!(r.mirror&&x.f==='Ag')):[],pg=P.filter(x=>(x.st==='g'||x.f==='HCl'&&!wet)&&!r.quiet?.includes(x.f)),prod=f=>P.some(x=>x.f===f);
   const gasV=[...new Set(pg.map(x=>x.f))];
   const base={key:ok?P.map(x=>x.f).join('+')+(wet?'~':'.'):r.ind?'ind'+r.col:'no'+(wet?'~':'.'),wet,ok};
 
   if(wet){
     let L=xs.filter(x=>x.st==='aq'||x.st==='l');const S=xs.filter(x=>x.st==='s'),G=xs.filter(x=>x.st==='g')[0];
     if(L[1]&&ind(L[0])&&!ind(L[1]))L=[L[1],L[0]];
+    if(ok&&r.org&&L[1]&&L[1].cw&&!L[0].cw)L=[L[1],L[0]];// окрашенный реактив стоит в стакане: видно, как он бледнеет
     if(!L.length)L=[R.H2O];const pour=L[1]?{col:tint(L[1])}:null,few=pour&&ind(L[1]),s=S[0];
     const lv0=pour?few?1.5:1.25:1.6,lv1=pour?few?1.62:1.75:1.6;
     const own=xs.filter(x=>x.st==='aq'&&x.cw).map(x=>x.col),c0=tint(L[0]);
     const pc=P.filter(x=>x.st==='aq'&&x.cw).map(x=>x.col);
-    const c1=ok?prod('I2')?BROWN:pc.length?avg(pc):CLR:r.ind?r.col===NOCOL?CLR:r.col:L.some(ind)?avg(L.filter(ind).map(tint)):own.length?avg(own):c0;
+    const c1=ok?r.tint?r.tint:prod('I2')?BROWN:pc.length?avg(pc):CLR:r.ind?r.col===NOCOL?CLR:r.col:L.some(ind)?avg(L.filter(ind).map(tint)):own.length?avg(own):c0;
     const kind=!s?'':LUMPS.includes(s.f)?'lump':STRIP.includes(s.f)?'strip':'powder';
-    const float=s&&(s.f==='K'||s.f==='Na'),alive=ok||r.ind;
+    const float=s&&(s.f==='K'||s.f==='Na')&&!xs.some(x=>x.k==='org'),alive=ok||r.ind;
     const dm=ok?P.find(x=>x.st==='s'&&R[x.f]?.k==='met'&&s&&met(s)):null;             // вытесненный металл
     const ps=P.filter(x=>x.st==='s'&&x.f!=='I2'&&x!==dm),hasP=ps.length>0;
     const pcol=hasP?avg((ps.filter(x=>x.col!==WH).length?ps.filter(x=>x.col!==WH):ps).map(x=>x.col)):WH;
     const gold=prod('PbI2'),gel=ps.some(x=>/OH|SiO3|AgCl|CO3/.test(x.f));
-    const late=ok&&r.heat&&!(pour&&!s);const R0=late?6.5:pour?2.1:G?2.6:2.1,R1=R0+(s?(float?8:10):7);
-    const scol=s?powCol(s):WH,goes=ok||r.ind&&s&&(OX2.includes(s.f)||s.f==='P2O5'||met(s)); // твёрдое расходуется
+    const late=ok&&r.heat&&(r.org||!(pour&&!s));const R0=late?6.5:pour?2.1:G?2.6:2.1,R1=R0+(s?(float?8:10):7);
+    const scol=s?powCol(s):WH,goes=ok&&s?.f!=='дрожжи'||r.ind&&s&&(r.eat||OX2.includes(s.f)||s.f==='P2O5'||met(s)); // твёрдое расходуется
     const left=ok&&r.slow?.5:dm?.72:0,white=ok&&r.slow;
     const steam=ok&&s&&(s.f==='CaO'||s.f==='P2O5'||s.f==='BaO')&&L[0].f==='H2O'||ok&&has('SO3');
     const boom=float&&ok&&L[0].k==='acid';
     const fizz=ok&&gasV.length||float&&alive||r.ind&&s&&s.f==='Ca';
     const src=s&&kind!=='powder'?'obj':'all';
-    const brown=gasV.includes('NO2')?.9:gasV.includes('NO')?.42:0,haze=gasV.includes('NH3')?.12:0;
+    const brown=gasV.includes('NO2')?.9:gasV.includes('NO')?.42:0,haze=gasV.includes('NH3')?.12:0,chl=gasV.includes('Cl2')?.6:0;
     const gcol=G&&G.cw?G.col:null;
     const bub=[];if(fizz)bub.push({src,n:float?60:kind==='strip'?260:src==='obj'?300:240,t0:R0+(src==='obj'?.2:.1),t1:R1-.4});
     if(G)bub.push({src:'tube',n:90,t0:1.7,t1:9.5,col:gcol});
     const objs=[];
     if(kind==='lump'){if(float)objs.push({shape:2,r:s.f==='K'?.2:.23,float:1,metal:1,col:s.col});
-      else[[-.42,.3,.3,.5],[.36,.12,.36,.75],[-.02,-.38,.27,1]].forEach(([x,z,rr,t0])=>objs.push({shape:0,x,z,r:s.f==='Ca'?rr*.72:rr,t0,metal:s.f==='Ca'?1:0,col:s.f==='CaCO3'?'#fbf6ea':s.col}))}
+      else(s.f==='Na'?[[.1,.2,.28,.5]]:[[-.42,.3,.3,.5],[.36,.12,.36,.75],[-.02,-.38,.27,1]]).forEach(([x,z,rr,t0])=>objs.push({shape:0,x,z,r:s.f==='Ca'?rr*.72:rr,t0,metal:met(s)?1:0,col:s.f==='CaCO3'?'#fbf6ea':s.col}))}
     if(kind==='strip')objs.push({shape:1,x:.1,z:0,tilt:.3,metal:1,col:s.col,coatC:dm?dm.col:WH,fuzz:dm?1:.35});
     return{...base,pour,gasIn:G?{t0:.3,t1:10}:null,objs,bub,gold,lv0,lv1,boom,grains:kind==='powder'?{col:scol,t0:.4,t1:1.9}:null,
       len:gold?16:R1+2,mixed:late?5.6:pour||G?4.5:3.2,heatAt:late?5.4:3.4,view:'near',flameOn:float&&alive&&s.f==='K',
       at(t){
         const eat=goes&&s?(1-left)*sm(R0+(float?.6:.8),R1,t):0,o={};
         o.lv=pour?mix(lv0,lv1,sm(1.9,4.3,t)):lv1+(s?.07*sm(1.2,2.2,t):0);
-        const cs=ok||r.ind?pour?sm(2.4,r.ind?4.6:8,t):sm(R0,R1-1,t):sm(2.2,5,t);
+        const cs=ok||r.ind?pour&&!late?sm(2.4,r.ind?4.6:8,t):sm(R0,R1-1,t):sm(2.2,5,t);
         o.tint=[c0,c1,pour||G||s?cs:0];
         // муть и осадок
         let fog=0,sed=0,ck=0,sk=0,top=1;
         if(kind==='powder'){const f=sm(1.1,2.2,t),st=sm(2.6,late?6:7.5,t);fog=f*(.75-.7*st)*(goes?1-eat:1);sed=.34*f*sm(1.5,3.2,t)*(1-eat);top=mix(1,.25,st)}
-        if(hasP){const k=s?sm(R0+.3,R1-1,t):pour?sm(2.1,4.6,t):sm(R0,R0+3.5,t),z=s?sm(R1-2,R1+3,t):sm(5.5,13.5,t);
+        if(hasP){const k=s?sm(R0+.3,R1-1,t):pour&&!late?sm(2.1,4.6,t):sm(R0,R0+3.5,t),z=s?sm(R1-2,R1+3,t):sm(5.5,13.5,t);
           const f=k*(white?.35:.95)*(1-.82*z);fog=Math.max(fog,f);sed=Math.max(sed,(gold?.13:white?.1:.4)*k*sm(R0+1.5,R1+3,t));if(f>0)top=mix(1,.2,z);ck=s?k:1;sk=ck}
         if(dm)sed=.07*sm(R0+3,R1+1,t);
         if(kind==='lump'&&ok&&!float)fog=Math.max(fog,.1*sm(R0,R0+2,t)*(1-sm(R1-3,R1+2,t)));
@@ -69,10 +69,11 @@ function plan(r,a,b,Chem){
         o.eat=eat;o.coat=dm?sm(R0,R1-1,t):white&&kind==='strip'?.8*sm(R0+1,R1-2,t):0;
         o.churn=(fizz?.04*sm(R0,R0+1,t)*(1-sm(R1-2,R1,t)):0)+(G?.02*sm(1.7,2,t)*(1-sm(9,9.6,t)):0);
         // газы над жидкостью
-        o.inC=brown?'#a8480f':gcol||'#e9f1f5';o.inA=brown*sm(R0+.5,R0+4,t)*(1-.55*sm(R1,R1+6,t))+(gcol?.55*sm(2.5,6,t)*(1-(ok||r.ind?.7*sm(8,12,t):0)):0)+haze*sm(R0,R0+3,t);
+        o.inC=brown?'#a8480f':chl?'#b4d62e':gcol||'#e9f1f5';o.inA=(brown||chl)*sm(R0+.5,R0+4,t)*(1-.55*sm(R1,R1+6,t))+(gcol?.55*sm(2.5,6,t)*(1-(ok||r.ind?.7*sm(8,12,t):0)):0)+haze*sm(R0,R0+3,t);
         o.outC=brown?'#a8480f':'#eef3f7';o.outA=brown*.35*sm(R0+2,R0+5,t)*(1-sm(R1-2,R1+2,t))+(steam?.6*sm(R0+.4,R0+2,t)*(1-sm(R1-3,R1+1,t)):0)+(float&&alive?.22*sm(R0,R0+.6,t)*(1-sm(R1-1,R1,t)):0);
         if(float&&alive){const live=sm(R0+.1,R0+.7,t)*(1-sm(R1-.9,R1-.3,t));o.fire=s.f==='K'||boom?live:0;o.fireC=FLAME[s.f];o.fireAt='obj';o.fw=.26;o.fh=.95;
           o.flash=s.f==='K'||boom?.5*Math.exp(-((t-R1+.6)**2)*28):0;o.flashC=o.fireC;o.spark=[R1-.75,R1-.5,s.f==='K'||boom?70:16];if(boom){o.flash+=.8*Math.exp(-((t-R0-.5)**2)*24);o.spark2=[R0+.4,R0+.7,90]}}
+        if(r.mirror&&ok)o.mirror=sm(R0+.5,R1-.5,t);
         return o}};
   }
 
@@ -86,11 +87,12 @@ function plan(r,a,b,Chem){
   const oxid=has('O2')||has('Cl2')||has('CO2'),act=['Mg','Al','Zn','Fe','K','Na','Ca'].find(has);
   const therm=ok&&act&&sol.length>1&&(has('CuO')||has('Fe2O3')||has('ZnO')||has('SiO2')||has('S'))&&!(has('Fe')&&has('Fe2O3'));
   const pop=ok&&has('H2')&&has('O2');
-  let fuel=ok&&(therm?act:(oxid||has('S'))&&!tarn||has('Cu')&&has('Cl2'))?(therm?act:['K','Na','Ca','Mg','Al','Zn','Fe','Cu','P','S','C','H2'].find(has)):null;if(has('N2')||has('C')&&has('CO2')||has('C')&&has('S')||has('SO2')&&has('O2')||pop)fuel=null;
-  const big={Mg:1,Al:1,Zn:.75,Fe:.5,K:.7,Na:.7,Ca:.75,Cu:.5,P:.95,S:.6,C:.3,H2:.6}[fuel]||0;
+  let fuel=ok&&(therm?act:(oxid||has('S'))&&!tarn||has('Cu')&&has('Cl2'))?(therm?act:['K','Na','Ca','Mg','Al','Zn','Fe','Cu','P','S','C','H2'].find(has)):null;if(has('N2')||has('C')&&has('CO2')||has('C')&&has('S')||has('SO2')&&has('O2')||pop||r.org)fuel=null;if(ok&&r.burn)fuel='org';
+  const fcol=r.burn||FLAME[fuel];
+  const big={Mg:1,Al:1,Zn:.75,Fe:.5,K:.7,Na:.7,Ca:.75,Cu:.5,P:.95,S:.6,C:.3,H2:.6,org:.7}[fuel]||0;
   const flash=pop?1:fuel&&(fuel==='Mg'||fuel==='Al')?1:therm?.6:0;
   const sparks=!fuel?0:has('Al')&&has('Fe2O3')?420:fuel==='Fe'&&oxid?300:therm&&!has('S')?240:therm?90:fuel==='C'?50:0;
-  const smoke=!ok?null:has('P')&&has('O2')?[WH,1.5]:has('Fe')&&has('Cl2')?['#a4562a',1]:has('NH4Cl')||prod('HCl')?[WH,.7]:has('Zn')&&has('O2')?[WH,.9]:has('Cl2')&&fuel?[WH,.7]:fuel==='Mg'||fuel==='Al'?[WH,.55]:vap.length?[WH,.5]:fuel?['#cfd5dc',.22]:null;
+  const smoke=!ok?null:r.burn?r.soot?['#15161a',r.soot]:null:has('P')&&has('O2')?[WH,1.5]:has('Fe')&&has('Cl2')?['#a4562a',1]:has('NH4Cl')||prod('HCl')?[WH,.7]:has('Zn')&&has('O2')?[WH,.9]:has('Cl2')&&fuel?[WH,.7]:fuel==='Mg'||fuel==='Al'?[WH,.55]:vap.length?[WH,.5]:fuel?['#cfd5dc',.22]:null;
   const gp=pg.find(x=>x.cw),brown=gp?.f==='NO2'?1.1:prod('NO')?.5:0;
   const glow=!heat?0:therm&&!has('S')?1.5:fuel?1:has('C')||has('S')||has('P')?.8:solo?.12:gasV.length||sol.length>1?.4:.35;
   const gone=ok&&!pS.length;                                                            // всё улетело
@@ -114,8 +116,8 @@ function plan(r,a,b,Chem){
       o.inA=gasA*arrive*used+brown*sm(R0+.8,R1,t)*(1-.4*sm(R1,R1+6,t))+(smoke?.42*smoke[1]*sm(R0+.6,R1-1,t)*(1-.75*sm(R1,R1+6,t)):0);
       const burn=ok?sm(R0,R0+.5,t)*(1-sm(R1-1.4,R1,t)):0;
       o.outC=brown?'#a8480f':smoke?smoke[0]:'#e9eef2';o.outA=(brown*.5+(smoke?smoke[1]*.75:0))*sm(R0+.5,R0+2,t)*(1-sm(R1,R1+3,t))+(drops?.3*burn:0)+(vap.length?.35*sm(1,2,t)*(1-sm(R1-1,R1+1,t)):0);
-      o.fire=fuel?burn*big:0;o.fireC=FLAME[fuel]||'#ff9a2e';o.fireAt='heap';o.fw=fuel==='C'?.8:.5;o.fh=fuel==='C'?.5:1.1+1.1*big;
-      const ft=R0+.45;o.flash=flash*(t<ft?Math.exp(-((t-ft)**2)*40):pop?Math.exp(-(t-ft)*5):Math.exp(-(t-ft)*1.1));if(!ok)o.flash=0;o.flashC=pop?'#ffd9a0':FLAME[fuel]||'#ffd9a0';
+      o.fire=fuel?burn*big*(r.burn&&!r.soot&&/^#[0-7]/.test(r.burn)?.5:1):0;o.fireC=fcol||'#ff9a2e';o.fireAt='heap';o.fw=fuel==='C'?.8:.5;o.fh=fuel==='C'?.5:1.1+1.1*big;
+      const ft=R0+.45;o.flash=flash*(t<ft?Math.exp(-((t-ft)**2)*40):pop?Math.exp(-(t-ft)*5):Math.exp(-(t-ft)*1.1));if(!ok)o.flash=0;o.flashC=pop?'#ffd9a0':fcol||'#ffd9a0';
       if(sparks)o.spark=[R0+.3,R1-1.6,sparks];if(pop)o.spark=[ft,ft+.12,60];
       o.drops=drops?sm(R0+1,R1+1,t):0;
       return o}};
@@ -123,7 +125,7 @@ function plan(r,a,b,Chem){
 
 // ---------- рисование ----------
 async function create(host,opt={}){
-const THREE=await import(threeURL);
+const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js');
 const canvas=document.createElement('canvas');canvas.tabIndex=0;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Трёхмерный стакан с опытом. Поворачивается пальцем, мышью или стрелками влево и вправо');
 const R=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 if(!R.capabilities.isWebGL2)throw Error('нужен WebGL 2');
@@ -134,19 +136,20 @@ const stage={canvas};
 const L=new THREE.Vector3(.3,1,-.8).normalize();
 const STUDIO=`
 const vec3 LD=vec3(${L.x.toFixed(4)},${L.y.toFixed(4)},${L.z.toFixed(4)});
-vec3 backdrop(vec3 P){float h=smoothstep(-3.6,6.,P.y);
-  vec3 c=mix(vec3(.80,.66,.66),vec3(.012,.026,.075),pow(h,.5));
-  float s=smoothstep(.1,.9,.5+.5*sin(P.x*.95+.9*sin(P.x*.37+1.3)));
-  return c*mix(1.,.6+.65*s,smoothstep(-3.4,-1.,P.y)*(1.-.6*smoothstep(2.5,7.,P.y)));}
-vec3 seen(vec3 P,vec3 d){vec3 far=d.z>-.05?vec3(.04,.05,.07):backdrop(P+d*((-14.-P.z)/d.z));
-  if(d.y>-.01)return far;vec3 Q=P-d*(P.y/d.y);
-  vec3 st=vec3(.12,.125,.14)+.22*pow(1.+d.y,4.)*vec3(1.,.92,.88);
-  return mix(far,st,smoothstep(-6.,-1.,Q.z)*step(Q.z,30.));}
+uniform float uNight; // 0 солнечный день, 1 приглушённый свет, чтобы было видно пламя
+uniform vec3 uBg,uBgL;uniform vec2 uRes; // цвет страницы: как на экране и для расчёта света
+float edge(){vec2 e=min(gl_FragCoord.xy,uRes-gl_FragCoord.xy)/uRes;return smoothstep(0.,.14,e.x)*smoothstep(0.,.1,e.y);}
+// при пламени темнеет только середина, у краёв цвет тот же, что у страницы
+float gloom(){vec2 u=(gl_FragCoord.xy/uRes-.5)*2.;return uNight*.72*smoothstep(1.,.25,length(u))*edge();}
+vec3 page(){return mix(uBg,vec3(.07,.07,.2),gloom());}
+vec3 seen(vec3 P,vec3 d){return uBgL*mix(1.,.3,uNight);}
+// сквозь бесцветную жидкость фон бледнее: иначе вода казалась бы голубым раствором
+vec3 pale(vec3 P,vec3 d){vec3 c=seen(P,d);float g=dot(c,vec3(.3,.5,.2));return mix(c,vec3(g)*vec3(.94,1.03,1.1),.8)*1.2;}
 vec3 room(vec3 d){float a=atan(d.x,d.z);
   float l=smoothstep(.10,.05,abs(a+1.13))*smoothstep(.62,.5,abs(d.y-.2));
   float r=smoothstep(.08,.03,abs(a-1.08))*smoothstep(.55,.45,abs(d.y-.2));
   float b=smoothstep(.5,.58,d.y)*smoothstep(.84,.76,d.y)*step(d.z,0.);
-  return vec3(1.)*l*4.+vec3(1.,.93,.85)*r*2.2+b*9.+vec3(.1,.12,.15);}
+  return vec3(1.)*l*4.+vec3(1.,.93,.85)*r*2.2+b*9.*mix(1.,.5,uNight)+mix(vec3(.045,.06,.075),vec3(.045,.06,.075),uNight);}
 vec3 fin(vec3 c){c=max(c,0.);float p=max(c.r,max(c.g,c.b));if(p>.76){float n=1.-.24*.24/(p+.24-.76);c*=n/p;c=mix(c,vec3(n),.35*(1.-1./(.15*(p-n)+1.)));}
   return mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));}
 uniform sampler2D tN;
@@ -159,7 +162,7 @@ const tN=new THREE.DataTexture(nd,256,256);tN.wrapS=tN.wrapT=THREE.RepeatWrappin
 
 R.outputColorSpace=THREE.LinearSRGBColorSpace;
 const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,1,80);
-const U={tN:{value:tN},uT:{value:0}},col=h=>new THREE.Color(h),V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),V4=()=>new THREE.Vector4(0,0,0,0);
+const U={tN:{value:tN},uT:{value:0},uNight:{value:0},uBg:{value:new THREE.Vector3(1,.76,.1)},uBgL:{value:new THREE.Color('#ffc21a')},uRes:{value:new THREE.Vector2(1,1)}},col=h=>new THREE.Color(h),V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),V4=()=>new THREE.Vector4(0,0,0,0);
 const shader=(u,fs,o={})=>new THREE.ShaderMaterial({uniforms:{...U,...u},vertexShader:o.vs||VS,fragmentShader:'varying vec3 vW,vN,vL;'+STUDIO+fs,...o.m});
 const PRE={transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
 
@@ -171,33 +174,27 @@ const spout=g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x
 const spin=new THREE.Group();S.add(spin);
 
 // фон и стол
-const back=new THREE.Mesh(new THREE.PlaneGeometry(160,70),shader({},'void main(){gl_FragColor=vec4(fin(backdrop(vW)),1.);}'));back.position.set(0,10,-14);S.add(back);
+const back=new THREE.Mesh(new THREE.PlaneGeometry(160,70),shader({},'void main(){gl_FragColor=vec4(page(),1.);}'));back.position.set(0,10,-14);S.add(back);
 const uS={uLvl:{value:1},uCast:{value:col('#fff')},uDim:{value:0},uHeat:{value:0},uLit:{value:V3()}};
 const table=new THREE.Mesh(new THREE.PlaneGeometry(120,34),shader(uS,`uniform float uLvl,uDim,uHeat,uT;uniform vec3 uCast,uLit;
 float caus(vec2 uv,float t){vec2 p=mod(uv*6.2831853,6.2831853)-250.,i=p;float c=1.;for(int n=0;n<3;n++){float tt=t*(1.-3.5/float(n+1));i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));c+=1./length(vec2(p.x/(sin(i.x+tt)/.005),p.y/(cos(i.y+tt)/.005)));}return pow(abs(1.17-pow(c/3.,1.4)),8.);}
 void main(){vec3 V=normalize(cameraPosition-vW);
-  float g=ns(vec3(vW.xz*38.,1.))*ns(vec3(vW.xz*15.,4.));vec3 stone=vec3(.115,.118,.13)*(.85+.45*g);
   vec2 lh=normalize(LD.xz),q=vW.xz;float al=-dot(q,lh),lat=abs(q.x*lh.y-q.y*lh.x)/${RO.toFixed(2)};
-  float bow=sqrt(max(1.-lat*lat,0.))*${RO.toFixed(2)},h=(al-bow*.2)*LD.y/length(LD.xz),w=.05+.06*max(al,0.);
+  float bow=sqrt(max(1.-lat*lat,0.))*${RO.toFixed(2)},h=(al-bow*.2)*LD.y/length(LD.xz),w=.1+.12*max(al,0.);
   float in_=smoothstep(1.+w,1.-w,lat)*smoothstep(-1.3,-.6,al),liq=in_*smoothstep(uLvl+w*2.,uLvl-w*2.,h),gl=in_*smoothstep(${HT.toFixed(2)}+w*3.,${HT.toFixed(2)}-w*3.,h);
-  vec3 light=vec3(1.);light*=mix(1.,.62+.5*smoothstep(.75,.2,lat),gl);light*=mix(1.,.45,gl*smoothstep(.1,.0,abs(lat-.96)));
-  float ca=min(caus(vW.xz*.4,uT*.5),2.5);
-  vec3 pool=uCast*(2.2+5.5*pow(max(1.-lat*lat,0.),1.5))*(.55+1.5*ca);light=mix(light,mix(pool,uCast*.5,uDim),liq*.92);
-  float d=length(q);float con=1.-.75*exp(-max(d-1.5,0.)*3.5);
-  vec3 c=stone*(vec3(.36,.42,.55)+vec3(1.35,1.2,1.08)*light)*con;
-  c+=uCast*.05*exp(-length(q-vec2(-.4,1.9))*.55)*(1.-uDim*.5)+stone*uLit*9.*exp(-d*.38);
-  c+=vec3(1.,.22,.04)*uHeat*.5*exp(-max(d-1.5,0.)*1.8);
-  c+=backdrop(vW+reflect(-V,vec3(0.,1.,0.))*((vW.z+14.)/max(V.z,.05)))*(.012+.24*pow(1.-V.y,4.));
-  c=mix(c,seen(vW,-V),smoothstep(-2.,-6.,vW.z));
-  gl_FragColor=vec4(fin(c*(1.-.4*smoothstep(5.,16.,length(q)))),1.);}`));
+  float ca=min(caus(vW.xz*.4,uT*.5),2.5),e=edge(),d=length(q),far=smoothstep(4.6,1.4,al);
+  vec3 c=page();c=mix(c,c*vec3(.42,.45,.62),1.2*(.2*gl*mix(1.,.6,smoothstep(.8,.2,lat))*far+.26*exp(-max(d-1.62,0.)*2.6))*e);
+  vec3 pool=pow(clamp(uCast,0.,1.),vec3(.4545));c=mix(c,pool*(.86+.16*ca),liq*far*mix(.5,.3,uDim)*e);
+  c+=(uLit*.8*exp(-d*.5)+vec3(1.,.3,.06)*uHeat*.4*exp(-max(d-1.6,0.)*1.6))*e;
+  gl_FragColor=vec4(c,1.);}`));
 table.rotation.x=-H;table.position.set(0,0,11);S.add(table);
 
-const plate=new THREE.Mesh(lathe([[0,.15],[1.16,.15],[1.2,.15],[1.5,.15],...arc(1.5,.1,.05,H,0),[1.55,0]]),shader({uHeat:uS.uHeat},`uniform float uHeat;void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;float r=length(vW.xz);
- vec3 c=vec3(.028,.03,.036)*(1.+1.2*max(dot(N,LD),0.))+room(reflect(-V,N))*(.015+.12*pow(1.-max(dot(N,V),0.),4.));
- float ring=smoothstep(.06,.0,abs(r-1.38));c+=ring*mix(vec3(.05),vec3(3.2,.55,.08),uHeat)*step(.14,vW.y);c+=vec3(1.4,.2,.03)*uHeat*smoothstep(1.6,1.,r)*.6;
+const plate=new THREE.Mesh(lathe([[0,.15],[1.16,.15],[1.2,.15],[1.56,.2],...arc(1.6,.1,.1,H,-H,10)]),shader({uHeat:uS.uHeat},`uniform float uHeat;void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;float r=length(vW.xz);
+ vec3 c=vec3(1.08,1.09,1.16)*(.62+.2*max(dot(N,LD),0.)+.3*max(dot(N,vec3(-.45,.5,.74)),0.))*mix(1.,.45,uNight)+room(reflect(-V,N))*(.015+.12*pow(1.-max(dot(N,V),0.),4.));
+ float ring=smoothstep(.06,.0,abs(r-1.38));c+=ring*mix(vec3(-.1),vec3(3.2,.55,.08),uHeat)*step(.14,vW.y);c+=vec3(1.4,.2,.03)*uHeat*smoothstep(1.6,1.,r)*.6;
  gl_FragColor=vec4(fin(c),1.);}`,{m:{side:THREE.DoubleSide}}));S.add(plate);
 const foot=new THREE.Mesh(lathe([...arc(RO-.12,.15+.12,.12,-H,0),[RO,BASE],[0,BASE]]),shader({uCast:uS.uCast,uHeat:uS.uHeat},`uniform vec3 uCast;uniform float uHeat;void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;float nv=dot(N,V);
- vec3 c=seen(vW,refract(-V,N,.66))*.55+uCast*(.12+.5*pow(nv,2.))*.6;c*=mix(vec3(.12,.2,.22),vec3(1.),smoothstep(0.,.55,nv));c+=room(reflect(-V,N))*(.04+.7*pow(1.-nv,5.))*.7+vec3(1.,.2,.03)*uHeat*.5;gl_FragColor=vec4(fin(c),1.);}`));spin.add(foot);
+ vec3 c=seen(vW,refract(-V,N,.66))*.55+uCast*(.12+.5*pow(nv,2.))*.6;c*=mix(vec3(.12,.2,.22),vec3(1.),smoothstep(0.,.55,nv));c=mix(c,vec3(.95,.97,1.)*mix(1.,.45,uNight),.5);c+=room(reflect(-V,N))*(.04+.7*pow(1.-nv,5.))*.5+vec3(1.,.2,.03)*uHeat*.5;gl_FragColor=vec4(fin(c),1.);}`));spin.add(foot);
 
 // твёрдые предметы: кусочек, пластинка, шарик. Одна и та же форма видна и в жидкости, и над ней
 const NB=3,uO={uBl:{value:[0,1,2].map(V4)},uBk:{value:[0,1,2].map(V4)},uBd:{value:[0,1,2].map(V4)},uBc:{value:[0,1,2].map(()=>col('#fff'))},uBe:{value:[0,1,2].map(()=>col('#fff'))},uBm:{value:[0,1,2].map(()=>new THREE.Matrix3())}};
@@ -250,10 +247,10 @@ function liquid(geo,rad,vol){
       own+=T*(1.-exp(-1.2*t))*uTint*uTint*.16;len+=t;P+=d*t;
       ${vol?`if(bl>=0)return own+T*paint(uBm[bl]*(P-uBl[bl].xyz),d,bl);`:''}
       if(up){d.y=-d.y;P.y-=.006;continue;}
-      if(fl)return own+T*(seen(P,d)+uTint*.4);
+      if(fl)return own+T*(pale(P,d)*.9+uTint*.04);
       vec3 n=normalize(P-uB-dot(P-uB,uA)*uA);float sq=abs(dot(d,n)),st=smoothstep(.05,0.,abs(abs(n.x)-.62))*step(n.z,0.);
-      return own+T*(seen(P,d)*1.3*(.45+.55*sq)+.4*st);
-    }return own+T*seen(P,d);}
+      return own+T*(pale(P,d)*1.3*(.45+.55*sq)+.4*st);
+    }return own+T*pale(P,d);}
   void main(){if(vW.y>surfY(vW))discard;
     vec3 E=cameraPosition,rd=normalize(vW-E),P=vW,N=normalize(vN);float len;bool top=!gl_FrontFacing;gl_FragDepth=gl_FragCoord.z;
     if(top){float t=(uLevel+(uMen>0.?.05+length(uSl)*uRad:0.)-E.y)/rd.y,sl=uMen>0.?.22+length(uSl):0.;for(int i=0;i<10;i++){vec3 Q=E+rd*t;t+=(Q.y-surfY(Q))/(sl*length(rd.xz)-rd.y);}P=E+rd*t;
@@ -292,14 +289,16 @@ heap.position.y=BASE+.004;heap.frustumCulled=false;spin.add(heap);
 // стекло
 const glassMat=(side,dt=true)=>shader({},`void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;float nv=dot(N,V),f=.04+.96*pow(1.-nv,5.);
   float a=.62*pow(1.-nv,3.2)+.03;vec3 c=room(reflect(-V,N))*min(f*.9,.42);
-  gl_FragColor=vec4(fin(c)*(1.-.15*a)+vec3(.02,.05,.06)*a,a);}`,{m:{side,depthTest:dt,...PRE}});
+  gl_FragColor=vec4(fin(c)*(1.-.15*a)+vec3(.9,.95,1.)*mix(1.,.5,uNight)*a,a);}`,{m:{side,depthTest:dt,...PRE}});
 const gM=[glassMat(THREE.BackSide),glassMat(THREE.FrontSide)],gX=[glassMat(THREE.BackSide,false),glassMat(THREE.FrontSide,false)];
 function glassObj(g,par,ord,ms=gM){ms.forEach((m,i)=>{const o=new THREE.Mesh(g,m);o.renderOrder=ord+i*5;par.add(o)})}
+const rim=new THREE.Mesh(spout(lathe(arc(RO+.04,HT,.105,0,H*4,18),96)),shader({},`void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;
+ vec3 c=vec3(1.08,1.09,1.16)*(.6+.24*max(N.y,0.)+.24*max(dot(N,vec3(-.45,.5,.74)),0.))*mix(1.,.45,uNight)+min(room(reflect(-V,N)),vec3(3.))*.05;gl_FragColor=vec4(fin(c),1.);}`));spin.add(rim);
 glassObj(spout(lathe([[RO,.28],...Array.from({length:14},(_,i)=>[RO,.4+i*(HT-.75)/13]),[RO,HT-.2],[RO+.02,HT-.1],[RO+.08,HT-.03],...arc(RO+.06,HT,.035,-.6,Math.PI,8),[RI+.02,HT-.08],[RI,HT-.2],[RI,BASE]],96)),spin,1);
-{const c=document.createElement('canvas');c.width=512;c.height=1024;const x=c.getContext('2d');x.strokeStyle=x.fillStyle='#fff';x.lineCap='round';x.textBaseline='middle';
- const hh=2.5;for(let i=1;i<=10;i++){const y=1024-i/10.5*1024,b=i%2===0;x.lineWidth=b?9:6;x.beginPath();x.moveTo(300,y);x.lineTo(b?470:400,y);x.stroke();if(b){x.font='700 74px Geologica,Arial,sans-serif';x.textAlign='right';x.fillText(i*25,270,y+4)}}
+{const c=document.createElement('canvas');c.width=512;c.height=1024;const x=c.getContext('2d');x.strokeStyle=x.fillStyle='#fff';x.shadowColor='rgba(22,28,74,.8)';x.shadowBlur=10;x.lineCap='round';x.textBaseline='middle';
+ const hh=2.5;for(let i=1;i<=10;i++){const y=1024-i/10.5*1024,b=i%2===0;x.lineWidth=b?18:13;x.beginPath();x.moveTo(300,y);x.lineTo(b?470:400,y);x.stroke();if(b){x.font='900 84px Nunito,Arial,sans-serif';x.textAlign='right';x.fillText(i*25,270,y+4)}}
  const tx=new THREE.CanvasTexture(c);tx.anisotropy=8;const g=new THREE.CylinderGeometry(RO+.006,RO+.006,hh,24,1,true,-.62,.95);
- const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:.82,depthWrite:false}));m.position.y=BASE+hh/2;m.renderOrder=8;spin.add(m)}
+ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:.95,depthWrite:false}));m.position.y=BASE+hh/2;m.renderOrder=8;spin.add(m)}
 
 // пробирка, струя, газоотводная трубка
 const TL=2.7,TR=.36,tube=new THREE.Group();S.add(tube);
@@ -349,13 +348,22 @@ pts.frustumCulled=false;pts.renderOrder=7;S.add(pts);
 sd=99;const PR=Array.from({length:460},()=>[rnd(),rnd(),rnd(),rnd(),rnd()]);
 
 // ---------- состояние ----------
-let Pn=plan({},null,null,opt.chem),cur=0,clock=0,hot=0,heat=false,yaw=.35,vyaw=0,pitch=.2,slosh=[0,0],sv=[0,0],stirAt=-99,goldD=0,goldT=0,zoom=null,w=1,h=1,q=Math.min(devicePixelRatio||1,2),calm=!!opt.reduce,ids=[null,null];
+let Pn=plan({},null,null,opt.chem),cur=0,clock=0,hot=0,heat=false,yaw=.35,vyaw=0,pitch=.2,slosh=[0,0],sv=[0,0],stirAt=-99,goldD=0,goldT=0,zoom=null,w=1,h=1,q=Math.min(devicePixelRatio||1,2),calm=!!opt.reduce,night=0,nightAt=0,ids=[null,null];
 const lip=V3(.86,4.05,0),ca=col('#fff'),cb=col('#fff'),cc=col('#fff'),SRGB=THREE.SRGBColorSpace;
 const lerpC=(out,[a,b,k])=>out.copy(ca.set(a)).lerp(cb.set(b),k);
 // насыщенный, но прозрачный цвет раствора: самый яркий канал пропускает почти всё
 const tintOf=(out,h)=>{out.set(h);if(h===CLR)return out;const m=Math.max(out.r,out.g,out.b);for(const k of['r','g','b'])out[k]=.94*Math.pow(Math.max(out[k]/m,.01),.75);return out};
 const MA=new THREE.Matrix4(),MB=new THREE.Matrix4();
 const dispCol=h=>{cc.set(h);const c=cc.getRGB({},SRGB);return[c.r,c.g,c.b]};
+
+// серебряное зеркало: налёт на стекле изнутри, по высоте жидкости
+const uM={uK:{value:0},uLv:{value:1}},mirror=new THREE.Mesh(new THREE.CylinderGeometry(RI+.012,RI+.012,1,72,1,true),shader(uM,`uniform float uK,uLv;void main(){vec3 N=normalize(vec3(vN.x,0.,vN.z)),V=normalize(cameraPosition-vW);if(dot(N,V)<0.)N=-N;
+ float a=smoothstep(1.-uK*1.15,1.15-uK*1.15,.25+.55*ns(vL*vec3(3.,5.,3.))+.2*ns(vL*11.))*smoothstep(uLv+.02,uLv-.05,vW.y);
+ vec3 r=reflect(-V,N);float g=atan(N.x,N.z)*3.4,b=smoothstep(-.35,.95,sin(g+.5)+.35*sin(g*2.7+1.)),hz=smoothstep(-.1,.16,r.y+.05*sin(g*2.));vec3 c=mix(vec3(.07,.085,.11),vec3(.86,.9,.95),b)*mix(vec3(.78,.7,.62),vec3(1.),hz)+min(room(r),vec3(2.))*.35;gl_FragColor=vec4(fin(c)*a,a);}`,{m:{...PRE,side:THREE.DoubleSide}}));
+mirror.renderOrder=2.5;mirror.visible=false;S.add(mirror);
+// два слоя: лёгкая жидкость лежит на воде (r.top)
+const flm=(c,o)=>new THREE.MeshBasicMaterial({color:c,opacity:o,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}),film=new THREE.Group(),band=new THREE.Mesh(new THREE.CylinderGeometry(RI+.012,RI+.012,1,72,1,true),flm('#ffe08a',0)),seam=new THREE.Mesh(new THREE.TorusGeometry(RI+.012,.014,8,96),flm('#ffffff',0)),pan=new THREE.Mesh(new THREE.CircleGeometry(RI,72),flm('#fff3c8',0));
+seam.rotation.x=pan.rotation.x=H;film.add(band,seam,pan);for(const m of film.children)m.renderOrder=2.5;film.visible=false;S.add(film);
 
 function frame(t){
   const s=Pn.at(t),wet=s.lv!=null;U.uT.value=clock;
@@ -404,6 +412,8 @@ function frame(t){
   uS.uHeat.value=hot;
 
   // газоотводная трубка
+  mirror.visible=wet&&s.mirror>.01;if(mirror.visible){uM.uK.value=s.mirror;uM.uLv.value=lev;mirror.scale.y=lev-BASE;mirror.position.y=(lev+BASE)/2}
+  const fk=wet&&Pn.top?sm(2.5,5.5,t):0;film.visible=fk>.01;if(film.visible){const y0=mix(lev,BASE+(lev-BASE)*.62,fk);band.scale.y=lev-y0;band.position.y=(lev+y0)/2;seam.position.y=pan.position.y=y0;band.material.opacity=.13*fk;seam.material.opacity=.75*fk;pan.material.opacity=.16*fk}
   let pipeY=0;if(Pn.gasIn){const g=Pn.gasIn,k=sm(g.t0,g.t0+1.1,t)*(1-sm(g.t1,g.t1+1,t));pipeY=mix(6.6,wet?BASE+.45:BASE+1.15,k);pipe.visible=k>.002;pipe.position.set(.45,pipeY,.1)}else pipe.visible=false;
 
   // дым, пар, пламя, вспышка
@@ -416,6 +426,10 @@ function frame(t){
   const fi=(calm?0:(s.flash||0))+(uF.uFA.value*.16);flare.visible=fi>.004;uX.uC.value.set(s.flash>.05?s.flashC:s.fireC||'#fff');uX.uI.value=fi;
   flare.position.set(uF.uFP.value.x,uF.uFP.value.y+.35,uF.uFP.value.z);
   uS.uLit.value.set(uX.uC.value.r,uX.uC.value.g,uX.uC.value.b).multiplyScalar(Math.min(fi*1.1+uF.uFA.value*.25,1.4));uH.uFr.value.copy(uS.uLit.value);
+
+  // свет гаснет чуть раньше вспышки и плавно возвращается
+  const s2=Pn.at(t+.9),dark=Math.min(1,Math.max(s.fire||0,s2.fire||0)*1.3+Math.max(s.flash||0,s2.flash||0)+hot*.22);
+  night+=(dark-night)*(playing?1-Math.exp(-Math.min(Math.max(clock-nightAt,0),.1)*(dark>night?7:1.6)):1);nightAt=clock;U.uNight.value=night;
 
   // частицы
   let n=0;const put=(x,y,z,sz,kd,ph,c)=>{if(n>=NP)return;const i=n*3;pp[i]=x;pp[i+1]=y;pp[i+2]=z;pd[i]=sz;pd[i+1]=kd;pd[i+2]=ph;pc[i]=c?c[0]:1;pc[i+1]=c?c[1]:1;pc[i+2]=c?c[2]:1;n++},BC=[.93,.97,1];
@@ -449,28 +463,30 @@ function frame(t){
 
   // камера
   const far=Pn.view==='far',tall=Pn.pour?1-sm(4.4,7.5,t):Pn.grains||Pn.objs?.length||Pn.gasIn?1-sm(1.8,4,t):0,z=still?0:tall;
-  const vh=mix(far?5.3:4.45,5.7,z),vw=mix(3.7,4,z),cy=mix(far?2.15:1.74,2.5,z),need=Math.max(vh,vw*h/w),D=13;
+  const vh=mix(far?5.4:4.85,5.8,z),vw=mix(3.95,4.2,z),cy=mix(far?2.1:1.62,2.4,z),need=Math.max(vh,vw*h/w),D=13;
   cam.position.set(0,cy+D*Math.sin(pitch),D*Math.cos(pitch));cam.lookAt(0,cy,0);cam.fov=2*Math.atan(need/2/D)*180/Math.PI;cam.aspect=w/h;cam.updateProjectionMatrix();
   flare.quaternion.copy(cam.quaternion);uP.uPx.value=h*R.getPixelRatio()/(2*Math.tan(cam.fov*Math.PI/360));
   R.render(S,cam);
 }
 
 // ---------- управление ----------
-let playing=!calm,hold=false,last=0,acc=0,fr=0,slow=0,raf=0,seen=true,dead=false,drag=null;
+let playing=!calm,last=0,acc=0,fr=0,slow=0,low=0,raf=0,seen=true,dead=false,drag=null;
 const draw1=()=>{if(!dead&&w>2)frame(cur)};
-function size(){const r=host.getBoundingClientRect();if(!r.width||!r.height)return;w=r.width;h=r.height;R.setPixelRatio(q);R.setSize(w,h,false);if(!playing)draw1()}
+// цвет страницы под стаканом
+function tint(){let e=host,c='';while(e&&(!c||/^rgba\(.*, 0\)$|transparent/.test(c))){c=getComputedStyle(e).backgroundColor;e=e.parentElement}if(!c)return;const k=U.uBgL.value.setStyle(c),z=k.clone().convertLinearToSRGB();U.uBg.value.set(z.r,z.g,z.b)}
+function size(){const r=host.getBoundingClientRect();if(!r.width||!r.height)return;w=r.width;h=r.height;R.setPixelRatio(q);R.setSize(w,h,false);R.getDrawingBufferSize(U.uRes.value);tint();if(!playing)draw1()}
 const ro=new ResizeObserver(size);ro.observe(host);
 const io=new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;if(seen)kick()});io.observe(host);
 function goldStep(dt){if(!Pn.gold)return;if(hot>.5&&cur>6){goldT=Math.max(0,goldT-dt*5);goldD=Math.min(1,goldD+dt/3.2)}else if(goldD>.6&&!heat){goldD=1;goldT+=dt}}
 function settle(){cur=Pn.len;hot=heat?1:0;if(Pn.gold){if(heat){goldD=1;goldT=0}else if(goldD>0)goldT=30}stirAt=-99}
-function kick(){if(!raf&&!dead&&playing&&seen&&!hold)raf=requestAnimationFrame(tick)}
+function kick(){if(!raf&&!dead&&playing&&seen)raf=requestAnimationFrame(tick)}
 function tick(now){raf=0;if(dead||!playing||!seen)return;kick();const raw=(now-last)/1000;last=now;if(raw>.6||raw<=0){acc=fr=0;return}const dt=Math.min(raw,.05);
   clock+=dt;cur+=dt;hot+=((heat&&cur>=Pn.heatAt?1:0)-hot)*(1-Math.exp(-dt*1.6));goldStep(dt);
   if(!drag){yaw+=vyaw*dt;vyaw*=Math.exp(-dt*2.2)}
   for(const i of[0,1]){sv[i]+=(-70*slosh[i]-2.6*sv[i])*dt;slosh[i]=Math.max(-.28,Math.min(.28,slosh[i]+sv[i]*dt))}
   frame(cur);
   if(calm&&cur>Pn.len+(Pn.gold&&goldT>0?20:0)&&clock-stirAt>6){playing=false;return}
-  acc+=raw;fr++;if(acc>1){const f=fr/acc;stage.fps=f;if(f<24&&!document.hidden&&q>.5){if(++slow>=2){q=Math.max(.5,q*.75);slow=0;size()}}else slow=0;acc=0;fr=0}}
+  acc+=raw;fr++;if(acc>1){const f=fr/acc;stage.fps=f;if(f<27&&!document.hidden){if(q>.65){if(++slow>=2){q=Math.max(.65,q*.78);slow=0;size()}}else if(f<14&&++low>=5)fail('slow')}else{slow=0;low=0}acc=0;fr=0}}
 function fail(why){if(dead)return;stage.destroy();opt.onFail?.(why)}
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('context')});
 canvas.style.touchAction='pan-y';
@@ -480,12 +496,11 @@ canvas.onpointerup=canvas.onpointercancel=()=>drag=null;
 canvas.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(!d)return;e.preventDefault();if(calm){yaw+=d*.3;if(!playing)draw1()}else{vyaw=d*2.4;sv[0]+=d*.5}};
 
 stage.set=(r,a,b,ht)=>{
-  const N=plan(r||{},a,b,opt.chem),old=ids,set=[a,b].filter(Boolean),was=old.filter(Boolean),same=set.length===was.length&&set.every(x=>was.includes(x)),less=!same&&set.length&&set.length<was.length&&set.every(x=>was.includes(x));
-  const go=N.key!==Pn.key||!same;ids=[a,b];heat=!!ht;
+  const N=Object.assign(plan(r||{},a,b,opt.chem),{top:r?.top}),old=ids,set=[a,b].filter(Boolean),was=old.filter(Boolean),same=set.length===was.length&&set.every(x=>was.includes(x)),less=!same&&set.length&&set.length<was.length&&set.every(x=>was.includes(x));
+  const go=N.key!==Pn.key||!same;tint();ids=[a,b];heat=!!ht;
   if(go){Pn=N;goldD=goldT=0;stirAt=-99;cur=same||less?N.mixed:0;if(!same&&!less)hot=0}
   if(calm){settle();playing=false;draw1()}else kick()};
-stage.pause=()=>{hold=true;cancelAnimationFrame(raf);raf=0};
-stage.resume=()=>{if(!hold)return;hold=false;if(dead)return;if(!calm){playing=true;last=performance.now()}kick();if(calm)draw1()};
+stage.tint=()=>{tint();if(!playing)draw1()};
 stage.replay=()=>{cur=0;hot=0;goldD=goldT=0;stirAt=-99;playing=true;last=0;kick()};
 stage.stir=()=>{stirAt=clock;playing=true;last=0;kick()};
 stage.destroy=()=>{dead=true;cancelAnimationFrame(raf);ro.disconnect();io.disconnect();canvas.remove();R.dispose()};
@@ -493,7 +508,7 @@ stage.show=(t,o={})=>{playing=false;cur=t;clock=o.clock??t;hot=heat&&t>=Pn.heatA
 stage.bench=(n=20)=>{const g=R.getContext(),p=new Uint8Array(4),a=performance.now();for(let i=0;i<n;i++){clock+=.016;frame(cur);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,p)}return(performance.now()-a)/n};
 host.prepend(canvas);size();
 // пробный кадр: если хоть один шейдер не собрался, вернёмся к плоскому стакану
-for(const o of[beakL,tube,tubeL,jet,pipe,fume,flare,pts,heap,...objM])o.visible=true;R.compile(S,cam);R.render(S,cam);
+for(const o of[beakL,tube,tubeL,jet,pipe,fume,flare,pts,heap,mirror,...objM])o.visible=true;R.compile(S,cam);R.render(S,cam);
 if(stage.bad){stage.destroy();throw Error('шейдеры не собрались')}
 kick();return stage;
 }

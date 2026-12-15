@@ -1,0 +1,21 @@
+// Общая часть: одни и те же четыре экрана для всех стилей
+const ART={},ST={a:'1. Плакат',b:'2. Игрушка',c:'3. Комикс'},VW={home:'Главная',urok:'Урок',opyt:'Опыт',zagadka:'Загадка'};
+let S='a',V='home',M;const fresh=()=>M={cu:0,na:0,lit:0,lamp:0,chalk:0,ans:null};fresh();
+const $=i=>document.getElementById(i),btn=(k,t,s,on,c='')=>`<button data-k="${k}" class="${c}" ${on===undefined?'':`aria-pressed="${!!on}"`}>${t}${s?`<small>${s}</small>`:''}</button>`;
+const WHY={HCl:'Верно! Кислота, ток проводит хорошо, мел шипит сильно. Это соляная кислота.',ac:'Не сходится: в уксусной лампочка горит тускло.',na:'Не сходится: в щёлочи лакмус синий.',salt:'Не сходится: в соли лакмус не краснеет.'};
+const UI={
+home:()=>`<p class="eb">Первый урок · 7 класс</p><h1>Что такое вещество</h1>${btn('urok','Начать урок','',undefined,'main')}<div class="row">${[7,8,9,10,11].map(n=>btn('g',n+' класс','',n===7)).join('')}</div>`,
+urok:()=>`<div class="prog">${[1,1,1,0,0,0].map(x=>`<i class="${x?'on':''}"></i>`).join('')}</div><h1>Считаем в&nbsp;два шага</h1><div class="txt"><p>Сложи соль и воду: 20 г + 80 г = 100 г раствора.</p><p>Раздели соль на весь раствор: 20 : 100 = 0,2. Это 20 %.</p></div><div class="row">${btn('home','Назад')}${btn('opyt','Дальше','',undefined,'main')}</div>`,
+opyt:()=>`<h1>${M.cu&&M.na?'Выпал синий осадок!':'Слей два раствора'}</h1><p class="say">${M.cu&&M.na?'Получился гидроксид меди(II) Cu(OH)<sub>2</sub>. Он не растворяется в воде.':M.cu?'Синий раствор. Добавь второй.':M.na?'Раствор прозрачный. Добавь второй.':'Нажми на вещество, и оно попадёт в стакан.'}</p><div class="row">${btn('cu','Сульфат меди(II)','CuSO<sub>4</sub>',M.cu)}${btn('na','Гидроксид натрия','NaOH',M.na)}</div><div class="row">${btn('clr','Вылить всё')}${btn('zagadka','Дальше','',undefined,'main')}</div>`,
+zagadka:()=>`<h1>Какой раствор перед тобой?</h1><div class="row">${btn('lit','Капнуть лакмус','какой станет цвет',M.lit)}${btn('lamp','Включить лампочку','проводит ли ток',M.lamp)}${btn('chalk','Бросить мел','пойдёт ли газ',M.chalk)}</div><p class="say">${M.ans?WHY[M.ans]:[M.lit&&'Лакмус покраснел.',M.lamp&&'Лампочка горит ярко.',M.chalk&&'Мел сильно шипит.'].filter(Boolean).join(' ')||'Здесь появятся твои наблюдения.'}</p><div class="row">${btn('=HCl','Соляная кислота','HCl',M.ans==='HCl')}${btn('=ac','Уксусная кислота','CH<sub>3</sub>COOH',M.ans==='ac')}${btn('=na','Гидроксид натрия','NaOH',M.ans==='na')}${btn('=salt','Хлорид натрия','NaCl',M.ans==='salt')}</div>`};
+// густые цвета экранов: поле, текст, кнопка, текст кнопки, главная кнопка, её текст
+const COL={a:{home:['#ff5a2c','#151238','#ffd21f','#151238','#151238','#fff'],urok:['#2b3cff','#fff','#fff','#151238','#ffd21f','#151238'],opyt:['#ffc800','#151238','#fff','#151238','#151238','#fff'],zagadka:['#ff5fa2','#151238','#fff','#151238','#151238','#fff']},
+b:{home:['#ff7d52','#161c4a'],urok:['#8f78ff','#12173f'],opyt:['#14cf9b','#161c4a'],zagadka:['#ffbe14','#161c4a']},
+c:{home:['#19b5fe','#111'],urok:['#ffd500','#111'],opyt:['#ff6b35','#111'],zagadka:['#8f5bff','#111']}},PAN={home:'#ffe500',urok:'#4fd1ff',opyt:'#7ee36b',zagadka:'#ff9ec7'};
+function draw(){const d=document.body.dataset;d.s=S;d.v=V;const c=COL[S][V],s=$('s').style;['--f','--t','--b','--bt','--m','--mt'].forEach((k,i)=>s.setProperty(k,c[i]||''));s.setProperty('--p',PAN[V]);
+ $('st').innerHTML=Object.entries(ST).map(([k,t])=>btn('s'+k,t,'',S===k)).join('');$('vw').innerHTML=Object.entries(VW).map(([k,t])=>btn(k,t,'',V===k)).join('');
+ $('ui').innerHTML=UI[V]();if(S!=='b')$('art').innerHTML=`<svg viewBox="0 0 800 900" aria-hidden="true">${ART[S][V](M)}</svg>`;TOY(S==='b',V,M)}
+function go(){const h=/^#([abc])-(\w+)$/.exec(location.hash);if(h&&VW[h[2]]){S=h[1];V=h[2]}draw()}
+addEventListener('hashchange',()=>{const v=V;go();if(v!==V)scrollTo(0,0)});
+document.addEventListener('click',e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(!k||k==='g')return;if(/^s[abc]$/.test(k)){location.hash=k[1]+'-'+V;return}if(VW[k]){fresh();location.hash=S+'-'+k;if(V===k)draw();return}
+ if(k==='clr')fresh();else if(k[0]==='=')M.ans=k.slice(1);else M[k]=k==='cu'||k==='na'?1:+!M[k];draw();document.querySelector(`#ui [data-k="${k}"]`)?.focus({preventScroll:true})});
