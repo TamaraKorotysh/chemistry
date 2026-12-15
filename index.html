@@ -2,6 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8">
 <script>try{if(JSON.parse(localStorage.himlab).look==="dark")document.documentElement.dataset.look="dark"}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#ffc21a">
 <title>Школьная химлаборатория</title>
 <meta name="claude:search" content="Интерактивный курс химии на русском для 7, 8, 9, 10 и 11 классов, от простого к сложному. Короткие уроки по одной карточке: вопрос, опыт в трёхмерном стеклянном стакане, термин простыми словами и точное определение, картинки молекул и пробирок, вопрос в конце. Есть словарь терминов, лаборатория с 62 реактивами, загадки и тренажёры: ионы, ток в растворе, коррозия. Яркие страницы. Virtual chemistry lab with a 3D beaker, курс химии для школьников.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900;1000&display=swap">
@@ -172,6 +173,11 @@ footer{background:#161c4a}footer button{display:block;width:100%;text-align:left
 #wf{display:grid;gap:14px;padding:22px}#wf h2{margin:0;font-size:26px}#wf label{display:grid;gap:6px;font-weight:800}#wf small{font-weight:600;color:#5a6390}
 #wf textarea,#wf input{font:inherit;font-size:16px;font-weight:500;color:#161c4a;background:#f4f6ff;border:2px solid #d5dbff;border-radius:16px;padding:12px 14px;width:100%;resize:vertical}#wf :is(textarea,input):focus{outline:3px solid #3450e8;outline-offset:1px;border-color:#3450e8}
 #ws{margin:0;font-weight:700}#ws:empty{display:none}#ws.bad{color:#c0233d}#ws.ok{color:#0e7a52}.wb{display:flex;flex-wrap:wrap;gap:10px}#wd #wx{background:#eef1ff;color:#161c4a;box-shadow:inset 0 -4px 0 #c9d0f5}#wd #wgo:disabled{opacity:.6}#wfb{display:grid;gap:10px;background:#fff6d6;border-radius:16px;padding:12px 14px}#wfb p{margin:0}#wfb a{color:#3a3fd8;font-weight:800}#wfb b{overflow-wrap:anywhere}#wcp{background:#ffc21a;color:#161c4a;box-shadow:inset 0 -4px 0 #d89a00;justify-self:start}
+/* повторение ошибок и проверка главы */
+.rvb{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between;padding:22px 0}.rvb>span{flex:1 1 300px}.rvb b{display:block;font-size:clamp(21px,2.4vw,28px);font-weight:900;line-height:1.15;color:light-dark(#161c4a,var(--cc))}.rvb small{font-size:16px}.rvb .go{flex:none}
+#lc[data-k=dq] .opts+.out{margin-top:14px}#lc .redo{gap:10px}#lc .redo button{display:block}#lc .redo span{display:block;font-size:14px;font-weight:800;opacity:.7}
+.ch li .ct{background:light-dark(#161c4a,#ffd447);color:light-dark(#fff,#161c4a);font-weight:900}.ch li .ct small{display:block;font-weight:700;font-size:14px;opacity:.85}.ch li .ct svg path{fill:light-dark(#ffd447,#c9155f)}@media(hover:hover){.ch li .ct:hover{background:light-dark(#2a3470,#ffe07a)}}
+@media(max-width:700px){.rvb .go{width:100%}}
 </style></head><body>
 
 <header><h1>Школьная химлаборатория</h1><nav id="nav" aria-label="Разделы сайта"><button data-v="path">Уроки</button><button data-v="lab">Лаборатория</button><button data-v="ref">Словарь</button><button class="look" data-look><svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6Z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg><span></span></button></nav></header>
@@ -242,4 +248,8 @@ footer{background:#161c4a}footer button{display:block;width:100%;text-align:left
 <script src="labs.js"></script>
 <script src="stage3d.js"></script>
 <script src="app.js"></script>
+<script>/* работа без интернета: sw.js кладёт сайт в кэш. Где это запрещено (например, копия на claude.ai), просто ничего не делаем.
+   На своём компьютере (localhost) кэш мешал бы видеть правки, поэтому там он включается только с ?sw в адресе */
+try{const w=navigator.serviceWorker,dev=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&!/[?&]sw\b/.test(location.search);
+ if(w&&/^https?:$/.test(location.protocol))addEventListener("load",()=>{try{(dev?w.getRegistrations().then(r=>{r.forEach(x=>x.unregister());return caches.keys()}).then(k=>k.forEach(x=>x.startsWith("himlab-")&&caches.delete(x))):w.register("sw.js").then(()=>w.ready).then(r=>r.active?.postMessage("fill"))).catch(()=>{})}catch(e){}})}catch(e){}</script>
 </body></html>
