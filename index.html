@@ -98,7 +98,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;g
 #log{columns:2;column-gap:48px}#log li{break-inside:avoid;border-top:1px solid var(--line)}#log button{width:100%;text-align:left;padding:9px 0;line-height:1.35}@media(hover:hover){#log button:hover{color:var(--blue)}}
 
 /* словарь */
-#dl>details{border-bottom:2px solid var(--line)}#dl summary{font-size:19px;padding:8px 0}#dl summary b{overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto}#dl summary small{flex:none;margin-left:auto;color:var(--dim);font-size:15px;white-space:nowrap}.dd{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px 36px;padding:4px 0 22px;align-items:start}.dd h3{font-size:16px;margin-bottom:2px}.dd p+h3{margin-top:14px}.dd svg{background:#b4dcfa;border-radius:20px;width:100%;max-height:300px}
+#dl>details{border-bottom:2px solid var(--line)}#dl summary{font-size:19px;padding:8px 0}#dl summary b{overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto}#dl summary small{flex:none;margin-left:auto;color:var(--dim);font-size:15px;white-space:nowrap}.dd{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px 36px;padding:4px 0 22px;align-items:start}.dd h3{font-size:16px;margin-bottom:2px}.dd p+h3{margin-top:14px}.dpic{position:relative;height:clamp(240px,30vw,320px);border-radius:24px;overflow:hidden;background:light-dark(var(--cc,#b4dcfa),#1b2745)}.dpic>svg{display:block;width:100%;height:100%;background:#b4dcfa;border-radius:24px}.dpic #l3d{height:100%}
 .act{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}.act span{flex:1 1 52px;text-align:center;font-weight:900;font-size:19px;line-height:48px;background:var(--navy);color:#fff;border-radius:8px}.act .h{background:var(--hot);color:var(--onhot)}.act .r{background:var(--soft);color:var(--ink)}.act .cur{outline:3px solid var(--hot);outline-offset:1px}
 .scroll{overflow-x:auto}table{border-collapse:separate;border-spacing:2px;width:100%;min-width:640px;text-align:center;font-size:15px}th{font-weight:700;padding:6px 4px;white-space:nowrap}tbody th{text-align:left}td{padding:6px 4px;border-radius:4px;background:var(--soft)}td.Н{background:var(--navy);color:#fff}td.М{background:light-dark(#9cc6f3,#2c5c96)}td.x{background:none;color:var(--dim)}tr.cur th{color:var(--hot)}.key{color:var(--dim);font-size:16px;margin:10px 0 20px}
 
@@ -178,17 +178,63 @@ footer{background:#161c4a}footer button{display:block;width:100%;text-align:left
 #lc[data-k=dq] .opts+.out{margin-top:14px}#lc .redo{gap:10px}#lc .redo button{display:block}#lc .redo span{display:block;font-size:14px;font-weight:800;opacity:.7}
 .ch li .ct{background:light-dark(#161c4a,#ffd447);color:light-dark(#fff,#161c4a);font-weight:900}.ch li .ct small{display:block;font-weight:700;font-size:14px;opacity:.85}.ch li .ct svg path{fill:light-dark(#ffd447,#c9155f)}@media(hover:hover){.ch li .ct:hover{background:light-dark(#2a3470,#ffe07a)}}
 @media(max-width:700px){.rvb .go{width:100%}}
+/* перенос прогресса */
+.mvb{border-radius:20px;padding:0 20px;font-weight:800;background:var(--page);color:var(--ink);box-shadow:var(--puff)}#bdgs .bar{align-items:center}
+#td{border:0;border-radius:26px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:#fff;color:#161c4a;box-shadow:0 10px 0 #2fd39a,0 30px 60px -20px #0008}#td::backdrop{background:#161c4acc}
+.tf{display:grid;gap:10px;padding:22px;justify-items:start}.tf h2{font-size:26px}.tf h3{font-size:17px;margin-top:8px}.tf p{margin:0}
+.tf textarea{font:500 15px/1.4 ui-monospace,Menlo,monospace;color:#161c4a;background:#f4f6ff;border:2px solid #d5dbff;border-radius:16px;padding:10px 12px;width:100%;resize:vertical;word-break:break-all}.tf textarea:focus{outline:3px solid #3450e8;outline-offset:1px}
+.tb{display:inline-block;padding:10px 22px;min-height:48px;border-radius:999px;font-weight:900;font-size:17px;background:linear-gradient(#5f7dff,#3450e8);color:#fff;box-shadow:inset 0 -5px 0 #1d30ad88,inset 0 3px 1px #ffffff66}.tb.tno{background:#eef1ff;color:#161c4a;box-shadow:inset 0 -4px 0 #c9d0f5}
+#tst{font-weight:700}#tst:empty{display:none}#tst.bad{color:#c0233d}#tst.ok{color:#0e7a52}
+@media(max-width:700px){.mvb{width:100%}}
+/* печать главы: только листок, чёрно-белый, A4 */
+.ch li .pr{background:light-dark(#ffffffb0,#ffffff1c);color:var(--on);box-shadow:inset 0 0 0 2px light-dark(#161c4a33,#ffffff40)}.ch li .pr small{display:block;font-weight:700;font-size:14px;opacity:.85}
+#print{display:none}
+@media print{@page{size:A4;margin:14mm 14mm 16mm}
+ body>*:not(#print){display:none!important}html,body{background:#fff!important;color:#000!important}
+ #print{display:block;color:#000;font:13px/1.45 Nunito,Arial,sans-serif;font-weight:500}
+ #print *{color:#000!important;background:none!important;box-shadow:none!important}
+ #print header{display:block;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px}#print header p{margin:0;max-width:none}#print h1{font-size:22px;margin:2px 0 4px;font-weight:900}#print .who{margin-top:10px;font-size:14px}
+ #print h2{font-size:17px;font-weight:900;margin:14px 0 6px;break-after:avoid}
+ #print dl{margin:0;display:grid;gap:6px}#print dl>div{break-inside:avoid;border-left:2px solid #000;padding-left:8px}#print dt{font-weight:900;font-size:14px}#print dd{margin:0}
+ #print ol{padding-left:22px;list-style:decimal}#print .pq>li{break-inside:avoid;margin-bottom:10px}#print .pq p{margin:0;max-width:none;font-weight:700}#print .pq ul{list-style:none;padding:0;margin:2px 0 0;display:flex;flex-wrap:wrap;gap:0 18px}#print .ln{font-weight:400!important;margin-top:6px!important}
+ #print .pa{break-before:page}#print .pa li{margin-bottom:4px;break-inside:avoid}#print .pa span{font-weight:400}
+ #print sub,#print sup{font-size:.7em}}
+/* звук: кнопка рядом с переключателем вида */
+.snd .son,.snd[aria-pressed=true] .soff{display:none}.snd[aria-pressed=true] .son{display:block}nav .snd{margin-left:auto}nav .snd+.look{margin-left:0}
+@media(max-width:700px){nav{gap:3px}nav button{padding:0 4px;font-size:15px}nav .look{flex:0 0 42px;min-height:42px;margin-left:0}nav .snd{margin-left:2px}}
+@media(max-width:370px){nav button{font-size:14px;padding:0 2px}nav .look{flex-basis:40px}}
+/* значки: пухлые пластмассовые медали; полученные яркие, будущие серые */
+#bdgs{margin:0 max(3vw,10px) 20px;border-radius:36px;background:var(--face);box-shadow:var(--puff)}#bdgs>div{max-width:1180px}#bdgs h2{margin-bottom:4px}#bdgs .lead{margin-bottom:6px}
+#bds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,150px),1fr));gap:18px 14px;margin-top:8px}
+#bds li{display:grid;justify-items:center;text-align:center;gap:4px;line-height:1.2}#bds b{font-size:16px;font-weight:900;margin-top:4px}#bds small{font-size:14px;color:var(--dim);max-width:22ch}#bds li:not(.got) b{color:var(--dim)}
+.bd{--bdc:#ffc21a;position:relative;display:grid;place-items:center;width:84px;height:84px;border-radius:50%;flex:none;color:#fff;font-style:normal;
+ background:radial-gradient(circle at 34% 28%,#ffffffb0 0 9%,#fff0 30%),radial-gradient(circle at 50% 60%,var(--bdc),color-mix(in oklab,var(--bdc) 72%,#000));
+ box-shadow:inset 0 -7px 0 #00000030,inset 0 5px 0 #ffffff70,0 0 0 5px color-mix(in oklab,var(--bdc) 45%,#fff),0 0 0 7px #0000000f,0 14px 18px -10px #1b2350a0}
+.bd svg{width:44px;height:44px;filter:drop-shadow(0 2px 0 #00000038)}.bd span{font-weight:1000;font-size:32px;line-height:1;text-shadow:0 2px 0 #00000038}
+.bd.no{--bdc:light-dark(#c3c9da,#4b5679);color:light-dark(#f4f6fb,#8b97ba);box-shadow:inset 0 -5px 0 #0000001c,inset 0 4px 0 #ffffff50,0 0 0 5px light-dark(#e2e6f0,#2d3858)}.bd.no svg,.bd.no span{filter:none;text-shadow:none;opacity:.9}
+#bdg{position:fixed;left:50%;bottom:22px;z-index:60;width:min(440px,calc(100vw - 24px));transform:translateX(-50%)}
+.bdin{position:relative;display:flex;align-items:center;gap:18px;background:#fff;color:#161c4a;border-radius:28px;padding:18px 54px 18px 18px;box-shadow:0 8px 0 var(--bdc),0 26px 50px -16px #000a}
+.bdin small{display:block;font-weight:900;font-size:14px;color:color-mix(in oklab,var(--bdc) 60%,#161c4a);text-transform:uppercase;letter-spacing:.05em}.bdin b{display:block;font-size:24px;font-weight:1000;line-height:1.1}.bdin span{display:block;font-size:16px;margin-top:2px}
+.bdx{position:absolute;top:8px;right:8px;width:42px;min-height:42px;border-radius:50%;font-size:26px;line-height:1;background:#eef1ff;color:#161c4a}
+#bdg.in .bdin{animation:bdin .55s cubic-bezier(.2,1.6,.4,1)}#bdg.in .bd{animation:bdspin .8s ease-out}
+@keyframes bdin{from{transform:translateY(60px) scale(.7);opacity:0}}@keyframes bdspin{from{transform:rotateY(180deg) scale(.4)}}
+.cf{position:absolute;left:52px;top:50%;width:10px;height:10px;border-radius:3px;background:var(--bdc);opacity:0;pointer-events:none}
+#bdg.in .cf{animation:cf 1s ease-out forwards}.cf:nth-child(3n){background:#ffc21a}.cf:nth-child(3n+1){background:#43b9ff}.cf:nth-child(4n){border-radius:50%;background:#ff86b4}
+.cf:nth-child(1){--x:-40px;--y:-70px}.cf:nth-child(2){--x:10px;--y:-90px}.cf:nth-child(3){--x:60px;--y:-74px}.cf:nth-child(4){--x:90px;--y:-30px}.cf:nth-child(5){--x:-60px;--y:-20px}.cf:nth-child(6){--x:-30px;--y:60px}.cf:nth-child(7){--x:40px;--y:70px}.cf:nth-child(8){--x:120px;--y:-60px}.cf:nth-child(9){--x:-10px;--y:-110px}.cf:nth-child(10){--x:150px;--y:-20px}
+@keyframes cf{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(220deg)}}
+@media(max-width:700px){#bdgs{border-radius:28px;padding-inline:14px}#bds{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px}#bds b{font-size:15px}#bds small{font-size:13px}.bd{width:66px;height:66px}.bd svg{width:34px;height:34px}.bd span{font-size:25px}#bdg .bd{width:72px;height:72px}#bdg{bottom:12px}.bdin{gap:14px;padding:14px 50px 14px 14px}.bdin b{font-size:21px}}
 </style></head><body>
 
-<header><h1>Школьная химлаборатория</h1><nav id="nav" aria-label="Разделы сайта"><button data-v="path">Уроки</button><button data-v="lab">Лаборатория</button><button data-v="ref">Словарь</button><button class="look" data-look><svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6Z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg><span></span></button></nav></header>
+<header><h1>Школьная химлаборатория</h1><nav id="nav" aria-label="Разделы сайта"><button data-v="path">Уроки</button><button data-v="lab">Лаборатория</button><button data-v="ref">Словарь</button><button class="look snd" data-snd aria-pressed="false"><svg class="son" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.5 9.2h3.8L12.5 5v14l-5.2-4.2H3.5Z" fill="currentColor"/><path d="M15.6 9a4.2 4.2 0 0 1 0 6M18.2 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg><svg class="soff" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.5 9.2h3.8L12.5 5v14l-5.2-4.2H3.5Z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg><span></span></button><button class="look" data-look><svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6Z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg><span></span></button></nav></header>
 <main>
 <div id="v-path">
 <section class="band tone hero"><div><div id="hook"></div><div class="bkbox" id="herobk"></div></div></section>
 <section class="band pickg"><div><h3>Мой класс</h3><div id="grs"></div></div></section>
 <div id="chs"></div>
+<section class="band" id="bdgs"><div><div class="bar"><div><h2>Мои значки</h2><p class="lead" id="bdn"></p></div><button id="mv" class="mvb" type="button">Перенести прогресс</button></div><ul id="bds"></ul></div></section>
 <section class="band" id="soonb"><h2>Что будет потом</h2><p class="lead">Эти темы уже есть в плане, уроки к ним ещё готовятся.</p><ul id="soon"></ul></section></div>
 
-<div id="v-lesson" class="tone" hidden><div class="ltop"><button class="x" data-v="path" aria-label="Закрыть урок">×</button><div><p id="lt"></p><div id="prog" role="img"></div></div><button class="look" data-look><svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6Z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg></button></div>
+<div id="v-lesson" class="tone" hidden><div class="ltop"><button class="x" data-v="path" aria-label="Закрыть урок">×</button><div><p id="lt"></p><div id="prog" role="img"></div></div><button class="look snd" data-snd aria-pressed="false"><svg class="son" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.5 9.2h3.8L12.5 5v14l-5.2-4.2H3.5Z" fill="currentColor"/><path d="M15.6 9a4.2 4.2 0 0 1 0 6M18.2 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg><svg class="soff" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3.5 9.2h3.8L12.5 5v14l-5.2-4.2H3.5Z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></button><button class="look" data-look><svg class="moon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6Z" fill="currentColor"/></svg><svg class="sun" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg></button></div>
 <div class="sheet"><div class="pane"><svg id="lsvg" role="img" aria-label="Рисунок к уроку"></svg><div id="lbk" hidden></div><div id="l3d" hidden><button id="zre" aria-label="Показать ещё раз" title="Ещё раз"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4.2h-4.2"/></svg></button></div></div>
 <div class="side"><div id="lc" tabindex="-1"></div><div class="foot" id="foot"><button id="bk">Назад</button><button id="nx" class="go">Дальше</button></div></div></div></div>
 
@@ -232,6 +278,13 @@ footer{background:#161c4a}footer button{display:block;width:100%;text-align:left
 <svg viewBox="30 20 300 300" aria-hidden="true"><ellipse cx="180" cy="306" rx="120" ry="9" fill="#00000026"/><path d="M146 44V132L70 270Q56 300 92 300H268Q304 300 290 270L214 132V44Z" fill="#ffffffb0"/><path d="M112 194H248L290 270Q304 300 268 300H92Q56 300 70 270Z" fill="#2f7df0"/><path d="M112 194Q146 182 180 194T248 194L256 209Q214 220 180 208T104 209Z" fill="#7cb4ff"/><circle cx="146" cy="250" r="13" fill="#fff" opacity=".85"/><circle cx="204" cy="234" r="9" fill="#fff" opacity=".85"/><circle cx="222" cy="270" r="16" fill="#fff" opacity=".85"/><circle cx="176" cy="166" r="9" fill="#2f7df0"/><circle cx="190" cy="112" r="12" fill="#ff5d52"/><path d="M146 44V132L70 270Q56 300 92 300H268Q304 300 290 270L214 132V44" fill="none" stroke="#14213a" stroke-width="9" stroke-linejoin="round"/><path d="M132 42H228" stroke="#14213a" stroke-width="13" stroke-linecap="round"/></svg>
 <div><h2 id="hih">Привет! Это твоя химлаборатория</h2><ol><li><b>1</b>Короткие уроки: одна мысль на экране.</li><li><b>2</b>Опыты в 3D-стакане. Сломать или взорвать ничего нельзя.</li><li><b>3</b>Каждое новое слово объяснено просто.</li></ol>
 <h3>В каком ты классе?</h3><div class="cls"><button class="go" id="hi1" data-hg="7" data-go="1">7 класс</button><button class="go" data-hg="8" data-go="1">8 класс</button><button class="go" data-hg="9" data-go="1">9 класс</button><button class="go" data-hg="10" data-go="1">10 класс</button><button class="go" data-hg="11" data-go="1">11 класс</button></div><p>Не знаешь, что выбрать? Начни с 7 класса.</p></div></div></div>
+<div id="print"></div>
+<dialog id="td" aria-labelledby="tdt"><div class="tf"><h2 id="tdt">Перенести прогресс</h2><p>Код хранит пройденные уроки, значки и вопросы на повторение. Имени и почты в нём нет, сервер не нужен.</p>
+<h3>С этого устройства</h3><button id="tshow" type="button" class="tb">Показать код</button><textarea id="tout" rows="3" readonly hidden aria-label="Код прогресса"></textarea><button id="tcp" type="button" class="tb" hidden>Скопировать</button>
+<h3>На это устройство</h3><label for="tin" class="sr">Вставить код</label><textarea id="tin" rows="3" placeholder="Вставить код" spellcheck="false" autocomplete="off"></textarea><button id="tgo" type="button" class="tb">Восстановить</button>
+<p id="tst" aria-live="polite"></p><div id="task" class="wb" hidden><button id="tnew" type="button" class="tb" data-how="new">Заменить</button><button type="button" class="tb" data-how="add">Объединить</button><button type="button" class="tb tno" data-how="no">Отмена</button></div>
+<div class="wb"><button id="tx" type="button" class="tb tno">Закрыть</button></div></div></dialog>
+<div id="bdg" role="status" aria-live="polite" hidden></div>
 <div id="park" hidden><div id="beaker"><svg id="svg" viewBox="0 0 360 372" role="img" aria-label="Стакан с веществами"></svg><div class="tools"><button id="rep">Повторить</button><button id="stir">Взболтать</button></div></div></div>
 
 <script src="chem.js"></script>
@@ -245,6 +298,7 @@ footer{background:#161c4a}footer button{display:block;width:100%;text-align:left
 <script src="grade11.js"></script>
 <script src="course.js"></script>
 <script src="facts.js"></script>
+<script src="extra.js"></script>
 <script src="labs.js"></script>
 <script src="stage3d.js"></script>
 <script src="app.js"></script>
