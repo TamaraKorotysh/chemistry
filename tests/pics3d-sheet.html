@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Все объёмные рисунки</title>
+<!-- Лист для проверки глазами: все объёмные рисунки из уроков, готовый кадр. ?w=343&h=276 размер, ?t=1.5 момент времени, ?f=crystal отбор (можно несколько через запятую: f=tags:,chain:), ?yaw=1 поворот, ?s=org:CH4|orb:p только эти, &sep=¦ другой разделитель -->
+<style>body{margin:8px;font:16px Nunito,system-ui,sans-serif;background:#fff;color:#14213a}#o{display:flex;flex-wrap:wrap;gap:8px}figure{margin:0}figcaption{font-size:12px}.b{position:relative;overflow:hidden;border-radius:18px}</style>
+<div id="o"></div><div id="h" class="b" style="position:fixed;left:-3000px;top:0"></div>
+<script src="../chem.js"></script><script src="../org.js"></script><script src="../terms.js"></script><script src="../pics.js"></script><script src="../pics3d.js"></script><script src="../toy.js"></script><script src="../grade7.js"></script><script src="../grade9.js"></script><script src="../grade10.js"></script><script src="../grade11.js"></script><script src="../course.js"></script>
+<script type="module">
+const q=new URLSearchParams(location.search),W=+q.get('w')||343,H=+q.get('h')||276,h=document.getElementById('h');h.style.width=W+'px';h.style.height=H+'px';
+const css=(await(await fetch('../index.html')).text()).match(/#l3d\{[\s\S]*?\.p3l p\{[^}]*\}/)[0].replaceAll('#l3d','.b');
+const st=document.createElement('style');st.textContent=css+(W<420?'.p3l b{font-size:15px;padding:4px 10px 5px}.p3l p{font-size:15px;top:12px;left:14px}.p3l small{font-size:12.5px}':'');st.textContent+='#h,.b{background:'+(q.get('bg')||'#ffc21a')+'}';document.head.append(st);
+const err0=window.err=[];const S=new Set(Object.values(Terms).map(x=>x[3]));for(const l of Course.all)for(const c of l.k||[]){S.add(c.pic);if(c.lab==='crystal')for(const f of c.sub)for(const a of['','hit','heat','cur'])S.add(`crystal:${f}:${a}`)}
+const L=q.get('s')?q.get('s').split(q.get('sep')||'|').filter(s=>Pics3D.has(s)||err0.push(s)):[...S].filter(s=>Pics3D.has(s)&&(!q.get('f')||q.get('f').split(',').some(f=>s.startsWith(f)))).sort(),s3=await Pics3D.create(h,{onFail:e=>window.bad=e});
+for(const s of L){try{s3.show(s,true);if(q.get('yaw'))s3.turn(+q.get('yaw'));if(q.get('t'))s3.seek(+q.get('t'));const f=document.createElement('figure'),b=h.cloneNode(true),c=b.querySelector('canvas'),i=new Image;i.src=h.querySelector('canvas').toDataURL('image/jpeg',.9);i.style='width:100%;height:100%;display:block';c.replaceWith(i);b.style='width:'+W+'px;height:'+H+'px';f.append(b);f.insertAdjacentHTML('beforeend',`<figcaption>${s}</figcaption>`);o.append(f)}catch(e){err.push(s+': '+e.stack)}}
+window.done=L.length;
+</script>
