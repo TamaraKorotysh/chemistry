@@ -1,6 +1,7 @@
 /* Экраны: приветствие, главная, урок по карточкам, лаборатория, словарь.
    Химия в chem.js, уроки в grade7.js, course.js, grade9.js, grade10.js и grade11.js, органика в org.js, термины в terms.js, рисунки в pics.js и pics3d.js, тренажёры в labs.js, 3D-стакан в stage3d.js.
-   Память (ключ himlab): log журнал, done задания, course пройденные уроки, gr класс, at [урок, карточка, прогноз], hi приветствие показано, look вид (dark тёмный, иначе светлый). */
+   Память (ключ himlab): log журнал, done задания, course пройденные уроки, gr класс, at [урок, карточка, прогноз], hi приветствие показано, look вид (dark тёмный, иначе светлый),
+   rev вопросы на повторение {урок|метка: {d день, когда показать, s верных подряд}}, ct лучший итог проверки главы {класс-глава: [верно, всего]}. */
 {
 const $=i=>document.getElementById(i),{R,SH,react,ionic}=Chem,EX=Course.EX,info=f=>EX[f]||Chem.info(f),sub=f=>R[f]||EX[f];
 const F=f=>f.replace(/([A-Za-z)\]])(\d+)/g,'$1<sub>$2</sub>').replace(/\)n(?![a-z])/g,')<sub>n</sub>');
@@ -117,6 +118,7 @@ const TASKS=[
 ['amph','Раствори Al(OH)3 в щёлочи','Он амфотерный. Горелка не нужна, иначе будет сплавление.',r=>inL(r,'Al(OH)3')&&r.p.some(x=>x[1].includes('['))],
 ['therm','Получи железо с помощью алюминия','Возьми оксид железа и включи горелку.',r=>P(r,'Fe')&&inL(r,'Al')&&inL(r,'Fe2O3')],
 ];
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="var(--hot)"/></svg>';
 const CHECK=d=>`<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10.5" stroke="var(--hot)" stroke-width="2" ${d?'fill="var(--hot)"':''}/>${d?'<path d="M7 12.5l3.5 3.5L17 9" stroke="var(--onhot)" stroke-width="2.5"/>':''}</svg>`;
 function tasks(){$('tasks').innerHTML=TASKS.map(([id,t,h])=>{const d=mem.done.includes(id);return`<li class="${d?'done':''}">${CHECK(d)}<div><span>${F(t)}</span>${d?'':`<details><summary>Подсказка</summary><p>${F(h)}</p></details>`}</div></li>`}).join('')}
 
@@ -221,7 +223,8 @@ function path(){
     :`<p class="step">${g.n} класс пройден</p><h2>Все ${L.length} ${plural(L.length,UR)} позади!</h2><button class="go" data-v="lab">Открыть лабораторию</button>`;
   $('grs').innerHTML=grades.map(x=>`<button data-gr="${x.n}" aria-pressed="${x===g}">${x.n} класс</button>`).join('');
   if(openCh==null||openCh>=g.ch.length)openCh=Math.max(0,g.ch.indexOf((go_||L[0]).ch));
-  $('chs').innerHTML=g.ch.map((c,i)=>{const k=c.L.filter(done).length,o=i===openCh;return`<section class="band ch" style="--cc:${c.c}"><div><button class="cht" data-ch="${i}" aria-expanded="${o}"><span><b>${c.n}. ${c.t}</b><small>${c.d}</small></span><em>${k} из ${c.L.length}</em></button>${o?`<ol>${c.L.map(l=>`<li><button data-l="${l.id}" class="${done(l)?'done':l===go_?'now':''}">${CHECK(done(l))}<span>${name(l)}${done(l)?'<span class="sr">, пройден</span>':''}</span></button></li>`).join('')}</ol>`:''}</div></section>`}).join('');
+  const dn=due().length;
+  $('chs').innerHTML=(dn?`<section class="band ch rv" style="--cc:#c3b4ff"><div class="rvb"><span><b>Повторение</b><small>Вопросы, где была ошибка, возвращаются через 1, 3 и 7 дней${dn>PER?`. За один раз ${PER}`:''}.</small></span><button class="go" data-v="rev">Повторить ${dn} ${plural(dn,QC)}</button></div></section>`:'')+g.ch.map((c,i)=>{const k=c.L.filter(done).length,o=i===openCh;return`<section class="band ch" style="--cc:${c.c}"><div><button class="cht" data-ch="${i}" aria-expanded="${o}"><span><b>${c.n}. ${c.t}</b><small>${c.d}</small></span><em>${k} из ${c.L.length}</em></button>${o?`<ol>${c.L.map(l=>`<li><button data-l="${l.id}" class="${done(l)?'done':l===go_?'now':''}">${CHECK(done(l))}<span>${name(l)}${done(l)?'<span class="sr">, пройден</span>':''}</span></button></li>`).join('')}<li><button data-v="t-${g.n}-${i}" class="ct">${STAR}<span>Проверь себя<small>${mem.ct[g.n+'-'+i]?`Лучший итог: ${mem.ct[g.n+'-'+i].join(' из ')}`:`${tN(g,i)} ${plural(tN(g,i),QC)} по главе`}</small></span></button></li></ol>`:''}</div></section>`}).join('');
   $('soonb').hidden=!SOON.length;$('soon').innerHTML=SOON.map(([n,t])=>`<li><b>${n} класс</b> ${t.join(', ')}</li>`).join('');
   Bk.put($('herobk'));const x=react('CuSO4','NaOH',false);Bk.show(x,'CuSO4','NaOH',false)}
 
@@ -236,7 +239,8 @@ function open_(id,from0){L=byId[id];guess=null;last=lastP='';lastB=null;if(L.who
   if(!from0&&L.k&&mem.at&&mem.at[0]===id&&!done(L)&&mem.at[1]<L.k.length){ci=mem.at[1];guess=mem.at[2]??null}
   enter()}
 function enter(){const c=card();ok_=[];A=B=null;H=false;fresh=false;miss=[];right=false;X=M=null;
-  if(L.k){if(ci<L.k.length)mem.at=[L.id,ci,guess];else{if(!done(L))mem.course.push(L.id);mem.at=null}save()}
+  if(L.drill){if(ci>=L.k.length)drillDone()}
+  else if(L.k){if(ci<L.k.length)mem.at=[L.id,ci,guess];else{if(!done(L))mem.course.push(L.id);mem.at=null}save()}
   if(c?.k==='lab')X=Labs[c.lab].start(c);if(c?.k==='mix')M={fe:1,sand:1,salt:1,w:0,f:0,n:'Всё перемешано. С чего начнёшь?'};lesson()}
 function step_(d){ci=Math.max(0,ci+d);enter();$('lc').focus({preventScroll:true});scrollTo(0,0)}
 const eqOn=()=>L.gr>7||L.p>=11;// до § 11 уравнений ещё не было
@@ -254,20 +258,52 @@ const CARD={
   <div class="ctl">${c.g.some(g=>g.h)?btn(`data-h aria-pressed="${H}"`,H?'Горелка горит':'Включить горелку'):''}${btn('data-e','Вылить всё')}</div>`},
  lab(c){const b=Labs[c.lab];return`<h2>${F(c.t)}</h2>${goalsUI(c)}<div class="out" aria-live="polite">${b.msg(X,c)}</div><div class="lab">${b.ui(X,c)}</div>`},
  mix(){const m=M,e=mixed();return`<h2>Раздели смесь</h2><ol class="goals">${[['fe','Железо отдельно'],['sand','Песок отдельно'],['salt','Соль отдельно']].map(([k,t])=>`<li class="mx ${m[k]===2?'done':''}">${CHECK(m[k]===2)}<span>${t}</span></li>`).join('')}</ol><div class="out" aria-live="polite"><p>${m.n}</p></div><div class="mini">${[['mag','Поднести магнит'],['wat','Налить воду'],['fil','Профильтровать'],['eva','Выпарить воду']].map(([k,t])=>btn(`data-m="${k}" ${e?'disabled':''}`,`<span><b>${t}</b></span>`)).join('')}</div><div class="ctl">${btn('data-m="new"','Перемешать заново')}</div>`},
+ dq(c){const r=c.ans!=null,y=c.y?' '+F(c.y):'';return`<p class="step">${c.src.gr} класс · ${name(c.src)}</p><h2>${F(c.q)}</h2><div class="opts">${mixO(c).map(k=>btn(`data-dq="${k}" ${r?'disabled':''}`,F(c.o[k]),r&&k===c.a?'y':r&&k===c.ans?'n':'')).join('')}</div><div class="out" aria-live="polite">${r?c.ans===c.a?`<p><b>Верно!</b>${y||` Ответ: «${F(c.o[c.a])}».`}</p>`:`<p><b>Не то.</b> Верно: «${F(c.o[c.a])}».${y}</p>`:'<p>Выбери ответ. Его можно дать только один раз.</p>'}</div>`},
  quiz:c=>`<h2>${F(c.q)}</h2><div class="opts">${mixO(c).map(k=>btn(`data-c="${k}" ${miss.includes(k)||right?'disabled':''}`,F(c.o[k]),right&&k===c.a?'y':miss.includes(k)?'n':'')).join('')}</div><div class="out" aria-live="polite">${right?`<p><b>Верно!</b> ${F(c.y)}</p>`:miss.length?'<p><b>Не то.</b> Попробуй ещё раз.</p>':''}</div>`};
 const nxt=()=>{const s=lessons(grades.find(g=>g.n===L.gr));return s[s.indexOf(L)+1]};
 function endUI(){const q=L.k.find(c=>c.k==='ask'),t=L.k.filter(c=>c.k==='term').map(c=>c.w),n=nxt();
   return`<h2>Урок пройден!</h2>${guess==null?'':`<p class="big">${guess===q.a?`Твой прогноз подтвердился: «${F(q.o[q.a])}».`:`В начале ты думал иначе: «${F(q.o[guess])}». А на деле верно «${F(q.o[q.a])}».`.replace('ты думал иначе','прогноз был другим')}</p>`}${t.length?`<h3>Новые слова</h3><div class="chips">${t.map(w=>btn(`data-w0="${w}"`,w)).join('')}</div>`:''}${endBtns(n)}`}
-const endBtns=n=>`<div class="ends">${n?btn(`data-l="${n.id}"`,'Дальше: '+F(n.t),'go'):btn('data-v="path"','На главную','go')}${n?btn('data-v="path"','На сегодня хватит','ghost'):''}</div>`;
-const ready=c=>!c||c.k==='ask'?false:c.k==='do'||c.k==='lab'?allOk():c.k==='mix'?mixed():c.k==='quiz'?right:true;
+const endBtns=n=>{const t=L.ch.L.at(-1)===L;return`<div class="ends">${t?btn(`data-v="t-${tOf(L)}"`,'Проверь себя: итог главы','go'):''}${n?btn(`data-l="${n.id}"`,'Дальше: '+F(n.t),t?'ghost':'go'):btn('data-v="path"','На главную',t?'ghost':'go')}${n?btn('data-v="path"','На сегодня хватит','ghost'):''}</div>`};
+// ---------- повторение ошибок ----------
+// Вопрос (ask или quiz) с ошибкой попадает в mem.rev и возвращается через 1 день; верный ответ откладывает его на 3, потом на 7 дней, после третьего верного подряд он уходит.
+// Повторение и проверка главы идут на экране урока: L.drill = 'rev' или 't', карточки dq, прогресс уроков они не трогают.
+const today=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)},GAP=[1,3,7],PER=10;
+const qkey=(l,c)=>l.id+'|'+[...c.q].reduce((h,x)=>(h*31+x.charCodeAt(0))>>>0,7).toString(36);
+const QS=Object.fromEntries(all.flatMap(l=>(l.k||[]).filter(c=>c.k==='ask'||c.k==='quiz').map(c=>[qkey(l,c),[l,c]])));
+if(!mem.rev||typeof mem.rev!=='object'||Array.isArray(mem.rev))mem.rev={};for(const k in mem.rev)if(!QS[k]||!(mem.rev[k]?.d>0))delete mem.rev[k];
+function mark(l,c,ok){const k=qkey(l,c);if(!QS[k])return;const r=mem.rev[k];
+  if(!ok)mem.rev[k]={d:today()+GAP[0],s:0};
+  else if(r&&L.drill==='rev'){r.s++;if(r.s>=GAP.length)delete mem.rev[k];else r.d=today()+GAP[r.s]}
+  save()}
+const due=()=>Object.keys(mem.rev).filter(k=>mem.rev[k].d<=today()).sort((x,y)=>mem.rev[x].d-mem.rev[y].d);
+// карточка для повторения: рисунок свой, иначе вопроса из того же урока, иначе любой из урока
+const dq=(l,c)=>({k:'dq',q:c.q,o:c.o,a:c.a,y:c.y,src:l,from:c,pic:c.pic||l.k.find(x=>x.k==='ask'&&x.pic)?.pic||l.k.map(picOf).find(Boolean)||null});
+const QC=['вопрос','вопроса','вопросов'];
+function revL(){const d=due().slice(0,PER);return d.length?{id:'rev',drill:'rev',title:'Повторение ошибок',gr:mem.gr||7,ch:{c:'#c3b4ff',t:'Повторение'},k:d.map(k=>dq(...QS[k]))}:null}
+// ---------- проверь себя: итог главы ----------
+// 8–10 случайных вопросов главы; если в главе их меньше восьми, добавляем из предыдущих глав того же класса.
+if(!mem.ct||typeof mem.ct!=='object'||Array.isArray(mem.ct))mem.ct={};
+const qOf=l=>(l.k||[]).filter(c=>c.k==='ask'||c.k==='quiz').map(c=>[l,c]);
+function tpool(g,i){const p=g.ch[i].L.flatMap(qOf);for(let j=i-1;j>=0&&p.length<8;j--)p.push(...g.ch[j].L.flatMap(qOf).slice(0,8-p.length));return p}
+const tN=(g,i)=>Math.min(10,tpool(g,i).length);
+const tOf=l=>{const g=grades.find(g=>g.n===l.gr);return`${g.n}-${g.ch.indexOf(l.ch)}`};
+function testL(v){const[,n,i]=v.split('-').map(Number),g=grades.find(g=>g.n===n),ch=g?.ch[i];if(!ch)return null;
+  const p=tpool(g,i);for(let j=p.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[p[j],p[k]]=[p[k],p[j]]}
+  return{id:v,drill:'t',tk:`${n}-${i}`,title:`Проверь себя · ${ch.t}`,gr:n,ch,k:p.slice(0,10).map(x=>dq(...x))}}
+function drillDone(){if(L.drill!=='t'||L.saved)return;L.saved=1;const n=L.k.filter(c=>c.ans===c.a).length,b=mem.ct[L.tk];if(!b||n/L.k.length>=b[0]/b[1])mem.ct[L.tk]=[n,L.k.length];save()}
+function drillEnd(){const k=L.k,n=k.filter(c=>c.ans===c.a).length,bad=[...new Set(k.filter(c=>c.ans!==c.a).map(c=>c.src))],m=due().length,g=grades.find(g=>g.n===L.gr),nc=L.drill==='t'&&g.ch[g.ch.indexOf(L.ch)+1]?.L[0];
+  const say=L.drill==='rev'?n===k.length?'Все ответы верные. Эти вопросы вернутся позже, чтобы знание закрепилось.':'Верные ответы вернутся позже. Вопросы с ошибкой вернутся завтра.':n===k.length?'Всё верно! Глава усвоена.':n>=k.length*.7?'Хороший итог. Загляни в уроки ниже, чтобы закрепить.':'Повтори уроки ниже и попробуй ещё раз. Ошибки попадут в «Повторение».';
+  return`<p class="step">${L.title}</p><h2>${n} из ${k.length}</h2><p class="big">${say}</p>${bad.length?`<h3>Стоит повторить</h3><div class="opts redo">${bad.map(l=>btn(`data-l="${l.id}"`,`<span>${l.gr} класс</span> ${name(l)}`)).join('')}</div>`:''}<div class="ends">${L.drill==='t'?btn(`data-v="${L.id}"`,'Пройти ещё раз',n<k.length?'go':'ghost')+(nc?btn(`data-l="${nc.id}"`,'Дальше: '+F(nc.t),n<k.length?'ghost':'go'):btn('data-v="path"','На главную',n<k.length?'ghost':'go')):L.drill==='rev'&&m?btn('data-v="rev"',`Повторить ещё ${m} ${plural(m,QC)}`,'go'):btn('data-v="path"','На главную','go')}${L.drill==='rev'&&m?btn('data-v="path"','На сегодня хватит','ghost'):''}</div>`}
+function drill(v){const D=v==='rev'?revL():testL(v);if(!D)return false;L=D;guess=null;last=lastP='';lastB=null;who=null;ci=0;if(L.k.some(c=>Pics3D.has(picOf(c))))P3.load();enter();return true}
+const ready=c=>!c||c.k==='ask'?false:c.k==='do'||c.k==='lab'?allOk():c.k==='mix'?mixed():c.k==='quiz'?right:c.k==='dq'?c.ans!=null:true;
 function lesson(){
   const c=card(),W=L.who,n=L.k?.length||1;
   $('v-lesson').style.setProperty('--cc',L.ch.c);
-  $('lt').textContent=`${L.gr} класс · ${L.ch.t}`;
+  $('lt').textContent=L.drill?L.title:`${L.gr} класс · ${L.ch.t}`;
   $('prog').innerHTML=W?'':L.k.map((_,i)=>`<i class="${i<ci?'on':i===ci?'cur':''}"></i>`).join('');$('prog').setAttribute('aria-label',W?'Загадка':`Карточка ${Math.min(ci+1,n)} из ${n}`);
-  $('lc').innerHTML=W?riddle():c?CARD[c.k](c):endUI();$('lc').dataset.k=W?'who':c?c.k:'end';
+  $('lc').innerHTML=W?riddle():c?CARD[c.k](c):L.drill?drillEnd():endUI();$('lc').dataset.k=W?'who':c?c.k:'end';
   const bar=W||!c;$('foot').hidden=bar;$('bk').hidden=ci===0;
-  const ne=$('nx');ne.hidden=c?.k==='ask';ne.disabled=!bar&&!ready(c);ne.textContent=c?.k==='quiz'&&ci===n-1?'Завершить урок':'Дальше';
+  const ne=$('nx');ne.hidden=c?.k==='ask';ne.disabled=!bar&&!ready(c);ne.textContent=c?.k==='quiz'&&ci===n-1?'Завершить урок':c?.k==='dq'&&ci===n-1?'Показать итог':'Дальше';
   pic()}
 // ----- опыт -----
 const same=p=>p.filter(Boolean).sort().join('|')===[A,B].filter(Boolean).sort().join('|');
@@ -314,6 +350,8 @@ function pic(){const c=card();
   if(c.k==='do'){lastB=[A?rx(A,B,H):null,A,B,H];return beak()}
   if(X){const b=Labs[c.lab],v=b.pic(X,c),z=b.d3?.(X,c);if(z&&Pics3D.has(z))return art(z,v);lastP='';lastB=null;return flat(last=v)}
   if(M){const e=$('lsvg');flat(null);mixPic(e);return P3.show(`sep:${M.fe},${M.sand},${M.salt},${M.w}`)}
+  if(c.k==='dq'&&!c.pic){const k=c.src.k,p=k.find(x=>x.k==='lab'),d=k.find(x=>x.k==='do');// у вопроса нет рисунка: как в самом уроке, тренажёр или стакан урока
+    if(p){const b=Labs[p.lab],x=b.start(p),v=b.pic(x,p),z=b.d3?.(x,p);if(z&&Pics3D.has(z))return art(z,v);lastP='';lastB=null;return flat(last=v)}if(d){const[a]=d.g[0].p[0];lastB=[rx(a,null,false),a,null,false];return beak()}return flat(Pics.draw('star'))}
   const s=picOf(c);if(s)return art(s);
   if(lastB)return beak();
   if(!last){const p=L.k.find(x=>x.k==='lab');last=p?Labs[p.lab].pic(Labs[p.lab].start(p),p):''}
@@ -322,14 +360,15 @@ function pic(){const c=card();
   const q=L.k.slice(0,ci).reverse().find(picOf);if(q)art(picOf(q))}// урок открыт с середины: берём рисунок одной из прошлых карточек
 function beak(){P3.hide();$('lsvg').style.display='none';$('lbk').hidden=false;Bk.put($('lbk'));Bk.show(...lastB)}
 $('v-lesson').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
-  if('g'in d){guess=+d.g;step_(1)}
+  if('dq'in d){const c=card();if(c.ans==null){c.ans=+d.dq;mark(c.src,c.from,c.ans===c.a)}lesson();$('nx').focus({preventScroll:true})}
+  else if('g'in d){guess=+d.g;if(guess!==card().a)mark(L,card(),false);step_(1)}
   else if(t.id==='nx')step_(1);else if(t.id==='bk')step_(-1);
   else if('f'in d){tap(d.f);keep(`[data-f="${d.f}"]`)}
   else if('h'in d){H=!H;fresh=false;check();keep('[data-h]')}
   else if('e'in d){A=B=null;H=false;fresh=false;keep('[data-e]')}
   else if('x'in d)labDo(d.x);
   else if('m'in d){mix(d.m);$('lc').querySelector(`[data-m="${d.m}"]`)?.focus({preventScroll:true})}
-  else if('c'in d){const k=+d.c;if(k===card().a)right=true;else miss.push(k);lesson();if(right)$('nx').focus({preventScroll:true})}
+  else if('c'in d){const k=+d.c;if(k===card().a)right=true;else{if(!miss.length)mark(L,card(),false);miss.push(k)}lesson();if(right)$('nx').focus({preventScroll:true})}
   else if('t'in d){who.t=d.t;if(!who.log.includes(d.t))who.log.push(d.t);keep(`[data-t="${d.t}"]`)}
   else if('w'in d){if(d.w===who.u){who.win=true;if(!done(L)){mem.course.push(L.id);save()}}else who.out.push(d.w);lesson()}
   else if('w0'in d){go('ref');word(d.w0)}
@@ -377,10 +416,11 @@ document.querySelectorAll('button[data-look]').forEach(b=>b.onclick=()=>{mem.loo
 // ---------- экраны ----------
 let view='path';
 function show(v){
-  const id=v.startsWith('l-')?v.slice(2):null;if(id&&!byId[id])v='path';else if(!id&&!['path','lab','ref'].includes(v))v='path';
-  const les=v.startsWith('l-');document.body.dataset.v=les?'les':v;view=v;for(const k of['path','lab','ref','lesson'])$('v-'+k).hidden=k!==(les?'lesson':v);
+  const dr=v==='rev'||/^t-\d+-\d+$/.test(v),id=v.startsWith('l-')?v.slice(2):null;if(id&&!byId[id])v='path';else if(!id&&!dr&&!['path','lab','ref'].includes(v))v='path';
+  const les=v.startsWith('l-')||dr;document.body.dataset.v=les?'les':v;view=v;for(const k of['path','lab','ref','lesson'])$('v-'+k).hidden=k!==(les?'lesson':v);
   document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===(les?'path':v)?'page':'false'));
-  if(les){const l=byId[v.slice(2)];if(mem.gr!==l.gr){mem.gr=l.gr;openCh=null;save()}open_(l.id)}else if(v==='path'){openCh=null;path()}else if(v==='lab'){Bk.put($('drop3'));shelf();render()}else{Bk.put(null);dict()}
+  if(dr){if(!drill(v)){if(location.hash==='#'+v)history.replaceState(null,'','#path');return show('path')}}
+  else if(les){const l=byId[v.slice(2)];if(mem.gr!==l.gr){mem.gr=l.gr;openCh=null;save()}open_(l.id)}else if(v==='path'){openCh=null;path()}else if(v==='lab'){Bk.put($('drop3'));shelf();render()}else{Bk.put(null);dict()}
 }
 function go(v){if('#'+v!==location.hash){history.pushState(null,'','#'+v)}show(v);scrollTo(0,0)}
 const nav_=()=>{const v=location.hash.slice(1)||'path';if(v!==view)show(v)};addEventListener('hashchange',nav_);addEventListener('popstate',nav_);

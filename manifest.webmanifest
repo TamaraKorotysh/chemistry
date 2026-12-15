@@ -1,0 +1,17 @@
+{
+  "name": "Школьная химлаборатория",
+  "short_name": "Химлаборатория",
+  "description": "Курс химии для 7–11 классов: короткие уроки, опыты в 3D-стакане, лаборатория и словарь.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef1ff",
+  "theme_color": "#ffc21a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
