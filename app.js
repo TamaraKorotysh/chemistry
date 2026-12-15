@@ -258,6 +258,7 @@ const CARD={
   <div class="ctl">${c.g.some(g=>g.h)?btn(`data-h aria-pressed="${H}"`,H?'Горелка горит':'Включить горелку'):''}${btn('data-e','Вылить всё')}</div>`},
  lab(c){const b=Labs[c.lab];return`<h2>${F(c.t)}</h2>${goalsUI(c)}<div class="out" aria-live="polite">${b.msg(X,c)}</div><div class="lab">${b.ui(X,c)}</div>`},
  mix(){const m=M,e=mixed();return`<h2>Раздели смесь</h2><ol class="goals">${[['fe','Железо отдельно'],['sand','Песок отдельно'],['salt','Соль отдельно']].map(([k,t])=>`<li class="mx ${m[k]===2?'done':''}">${CHECK(m[k]===2)}<span>${t}</span></li>`).join('')}</ol><div class="out" aria-live="polite"><p>${m.n}</p></div><div class="mini">${[['mag','Поднести магнит'],['wat','Налить воду'],['fil','Профильтровать'],['eva','Выпарить воду']].map(([k,t])=>btn(`data-m="${k}" ${e?'disabled':''}`,`<span><b>${t}</b></span>`)).join('')}</div><div class="ctl">${btn('data-m="new"','Перемешать заново')}</div>`},
+ fact:c=>Facts.card(c,F),// «А ты знал?» из facts.js
  dq(c){const r=c.ans!=null,y=c.y?' '+F(c.y):'';return`<p class="step">${c.src.gr} класс · ${name(c.src)}</p><h2>${F(c.q)}</h2><div class="opts">${mixO(c).map(k=>btn(`data-dq="${k}" ${r?'disabled':''}`,F(c.o[k]),r&&k===c.a?'y':r&&k===c.ans?'n':'')).join('')}</div><div class="out" aria-live="polite">${r?c.ans===c.a?`<p><b>Верно!</b>${y||` Ответ: «${F(c.o[c.a])}».`}</p>`:`<p><b>Не то.</b> Верно: «${F(c.o[c.a])}».${y}</p>`:'<p>Выбери ответ. Его можно дать только один раз.</p>'}</div>`},
  quiz:c=>`<h2>${F(c.q)}</h2><div class="opts">${mixO(c).map(k=>btn(`data-c="${k}" ${miss.includes(k)||right?'disabled':''}`,F(c.o[k]),right&&k===c.a?'y':miss.includes(k)?'n':'')).join('')}</div><div class="out" aria-live="polite">${right?`<p><b>Верно!</b> ${F(c.y)}</p>`:miss.length?'<p><b>Не то.</b> Попробуй ещё раз.</p>':''}</div>`};
 const nxt=()=>{const s=lessons(grades.find(g=>g.n===L.gr));return s[s.indexOf(L)+1]};
@@ -377,7 +378,7 @@ const keep=q=>{lesson();$('lc').querySelector(q)?.focus({preventScroll:true})};
 
 // ---------- словарь ----------
 function dict(){const q=$('dq').value.trim().toLowerCase(),n=Object.keys(Terms).filter(w=>!q||w.toLowerCase().includes(q)).sort((a,b)=>a.localeCompare(b,'ru'));
-  $('dl').innerHTML=n.map(w=>{const[g,d,s,p]=Terms[w];return`<details data-d="${w}" ${q&&n.length<4?'open':''}><summary><b>${w}</b><small>${g} класс</small></summary><div class="dd"><div><h3>Определение</h3><p>${F(d)}</p><h3>Простыми словами</h3><p class="big">${F(s)}</p></div>${p?`<svg viewBox="0 0 360 340" role="img" aria-label="Рисунок: ${w}">${Pics.draw(p)}</svg>`:''}</div></details>`}).join('')||'<p>Такого слова нет. Попробуй короче, например «кисл».</p>'}
+  $('dl').innerHTML=n.map(w=>{const[g,d,s,p]=Terms[w];return`<details data-d="${w}" ${q&&n.length<4?'open':''}><summary><b>${w}</b><small>${g} класс</small></summary><div class="dd"><div><h3>Определение</h3><p>${F(d)}</p><h3>Простыми словами</h3><p class="big">${F(s)}</p>${Facts.dict(w,F)}</div>${p?`<svg viewBox="0 0 360 340" role="img" aria-label="Рисунок: ${w}">${Pics.draw(p)}</svg>`:''}</div></details>`}).join('')||'<p>Такого слова нет. Попробуй короче, например «кисл».</p>'}
 function word(w){$('dq').value='';dict();const e=[...$('dl').children].find(x=>x.dataset.d===w);if(e){e.open=true;e.scrollIntoView({block:'start'})}}
 $('dq').oninput=dict;
 
