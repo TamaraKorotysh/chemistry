@@ -47,10 +47,12 @@ const T=k=>{const{THREE,v}=k,X={k,v,THREE};const M=X.M=(geo,c,x=0,y=0,z=0)=>{con
 
 // предметы на подставках
 const POD=[W,'#fff3d6'];
-function cells(k,o){const X=T(k),S=o.items.map((it,i)=>{const g=X.group(),q=X.group();if(it.pod!==0)g.add(X.lathe([[0,-.36],[1.62,-.36],[1.72,-.3],[1.72,-.1],[1.64,-.01],[0,-.01]],W));const up=it.make(q,X);g.add(q);k.root.add(g);return{g,q,up}}),n=S.length,two=o.items.some(i=>i.s),any=o.items.some(i=>i.t);let F,Z;const h=o.h||4.1;
+// верхний ряд висит над полом: его настоящая тень упала бы на нижний ряд, поэтому под ним мягкое пятно
+const shade=(g,sh,top)=>{sh.visible=top;g.traverse(m=>{if(!m.isMesh||m===sh)return;if(top&&m.castShadow){m.castShadow=false;m.userData.nc=1}else if(!top&&m.userData.nc){m.castShadow=true;m.userData.nc=0}})};
+function cells(k,o){const X=T(k),S=o.items.map((it,i)=>{const g=X.group(),q=X.group();if(it.pod!==0)g.add(X.lathe([[0,-.36],[1.62,-.36],[1.72,-.3],[1.72,-.1],[1.64,-.01],[0,-.01]],W));const up=it.make(q,X);g.add(q);const sh=k.shadow();sh.scale.setScalar(4.6);sh.position.y=-.35;sh.visible=false;g.add(sh);k.root.add(g);return{g,q,up,sh}}),n=S.length,two=o.items.some(i=>i.s),any=o.items.some(i=>i.t);let F,Z;const h=o.h||4.1;
  return{alt:o.alt,cap:o.cap,len:o.len||1.6,re:o.re,same:o.same,from:o.len||1.6,labels:o.items.map(i=>({t:i.t||'',s:i.s,c:i.t?'':'sym'})),
   fit(as,w){F=field(as,w,o.cap);F.lab=any?(two?72:54)*F.u:.1;const g_=m=>grid(n,[[(o.w||3.7)/2,h/2]],9.7,F.top-F.bot,F.lab,m*F.u);Z=g_(any?96:60);if(Z.s<.62&&Z.r>1&&o.items.every(i=>(i.t||'').length<11&&(i.s||'').length<17)){const z=g_(any?70:50);if(z.s>Z.s*1.15)Z=z}Z.s=Math.min(Z.s,o.max||1.7);F.floor=(F.top+F.bot)/2+Z.at(n-1)[1]+F.lab/2-Z.s*h/2;return F},
-  at(t,c,yaw){return S.map(({g,q,up},i)=>{const[x,y0]=Z.at(i),y=y0+(F.top+F.bot)/2+F.lab/2-Z.s*(h/2-.36);g.position.set(x,y,0);g.scale.setScalar(Math.max(Z.s*pop(i*.12,i*.12+.6,t),.001));q.rotation.y=yaw+(o.items[i].turn??.22)*Math.sin(c*.6+i*1.4);up?.(t,c);
+  at(t,c,yaw){const low=Z.at(n-1)[1];return S.map(({g,q,up,sh},i)=>{const[x,y0]=Z.at(i),y=y0+(F.top+F.bot)/2+F.lab/2-Z.s*(h/2-.36);g.position.set(x,y,0);g.scale.setScalar(Math.max(Z.s*pop(i*.12,i*.12+.6,t),.001));shade(g,sh,y0>low+1e-6);q.rotation.y=yaw+(o.items[i].turn??.22)*Math.sin(c*.6+i*1.4);up?.(t,c);
    return[k.v(x,Math.max(y-.8*Z.s-F.lab*.3,F.bot+F.lab*.28),0),o.items[i].t?sm(i*.12+.2,i*.12+.6,t):0]})}}}
 // одна сцена W×H; подписи стоят в точках сцены
 function single(k,o){const X=T(k),g=X.group();k.root.add(g);const up=o.make(g,X);let F,s;const L=o.labels||[];
@@ -147,16 +149,17 @@ const tint=i=>PAL[i%PAL.length];
 add('tags',(k,a)=>{const it=a.split('|');return stack(k,{alt:it.join('; '),rows:it.map((t,i)=>[t,...tint(i)]),h:it.length>4?1:1.15,gap:it.length>4?.28:.38})},a=>!!a);
 add('chain',(k,a)=>{const it=a.split('>');return stack(k,{alt:'По шагам: '+it.join(', затем '),rows:it.map((t,i)=>[t,...tint(i)]),arrow:1,h:it.length>3?.95:1.1,gap:.12})},a=>!!a);
 
-// пробирка в подставке: цвет, ^ газ, _ осадок
+// пробирка в подставке: цвет, ^ газ, _ осадок, ~ мутная (взвесь)
 const PALE=/^#(cfe8f7|dfeaf2|eef4f8|e9eef1|f7f3e6|f4f4ee|bfe0c4|8fd0f5)/;
-const ttube=(X,col,{gas,sed,lv=.55}={})=>{const g=X.group(),r=.52,h=3.1,P=(r,L)=>{const p=[];for(let i=0;i<=10;i++){const a=i/10*Math.PI/2;p.push([r*Math.sin(a),r-r*Math.cos(a)])}p.push([r,L]);return p},w=X.lathe(P(r,h),X.clear(W,.22));w.renderOrder=5;
- const t=X.tor(r,.07,W,0,h+.25,0);t.rotation.x=Math.PI/2;w.position.y=.25;const pale=PALE.test(col)||col==='#ffffff'&&!sed,lq=X.lathe([...P(r-.07,h*lv),[0,h*lv]],pale?X.clear(col==='#ffffff'?W:SEA,.45):col);lq.position.y=.31;
+const ttube=(X,col,{gas,sed,cloud,lv=.55}={})=>{const g=X.group(),r=.52,h=3.1,P=(r,L)=>{const p=[];for(let i=0;i<=10;i++){const a=i/10*Math.PI/2;p.push([r*Math.sin(a),r-r*Math.cos(a)])}p.push([r,L]);return p},w=X.lathe(P(r,h),X.clear(W,.22));w.renderOrder=5;
+ const t=X.tor(r,.07,W,0,h+.25,0);t.rotation.x=Math.PI/2;w.position.y=.25;const pale=!cloud&&(PALE.test(col)||col==='#ffffff'&&!sed),lq=X.lathe([...P(r-.07,h*lv),[0,h*lv]],cloud?X.clear(col,.82):pale?X.clear(col==='#ffffff'?W:SEA,.45):col);lq.position.y=.31;
  g.add(w,t,lq,X.cyl(.78,.86,.28,W,0,.14,0));let run;
+ if(cloud)for(let i=0;i<34;i++){const a=i*2.4,d=Math.sqrt(J(i+7))*.34;g.add(X.ball(.05+J(i+3)*.04,W,d*Math.cos(a),.55+J(i+40)*(h*lv-.45),d*Math.sin(a)))}
  if(sed)for(let i=0;i<26;i++){const a=i*2.4,d=Math.sqrt(J(i+2))*.36;g.add(X.ball(.1+J(i)*.06,i%3?W:'#e4ecf7',d*Math.cos(a),.42+J(i+30)*.22,d*Math.sin(a)))}
  if(gas){const L=Array.from({length:9},(_,i)=>{const m=X.ball(.06+J(i)*.05,W,(J(i+5)-.5)*.5,.5,(J(i+9)-.5)*.4);g.add(m);return m});run=c=>L.forEach((m,i)=>m.position.y=.5+((c*.45+J(i+50))%1)*(h*lv-.3))}
  g.userData.run=run;return g};
 add('tubes',(k,a)=>{const it=a.split(',').map(s=>{const i=s.indexOf(' ');return[s.slice(0,i),s.slice(i+1)]});
- return cells(k,{alt:'Пробирки: '+it.map(x=>x[1]).join(', '),w:it.length>3?3:3.4,items:it.map(([c,t])=>({t:t==='?'?'':sub(t),turn:.15,make(g,X){const q=t==='?'&&X.q(1);const m=ttube(X,c.replace(/[\^_]/g,''),{gas:c.includes('^'),sed:c.includes('_')});g.add(m);if(q){g.add(q);const f=float(q,4.3);return(s,c)=>{m.userData.run?.(c);f(s,c)}}return m.userData.run&&((s,c)=>m.userData.run(c))}}))})},a=>!!a);
+ return cells(k,{alt:'Пробирки: '+it.map(x=>x[1]).join(', '),w:it.length>3?3:3.4,items:it.map(([c,t])=>({t:t==='?'?'':sub(t),turn:.15,make(g,X){const q=t==='?'&&X.q(1);const m=ttube(X,c.replace(/[\^_~]/g,''),{gas:c.includes('^'),sed:c.includes('_'),cloud:c.includes('~')});g.add(m);if(q){g.add(q);const f=float(q,4.3);return(s,c)=>{m.userData.run?.(c);f(s,c)}}return m.userData.run&&((s,c)=>m.userData.run(c))}}))})},a=>!!a);
 
 // части веществ: "Na OH|H Cl>Na Cl|H OH"; первая часть — металл или водород, вторая — кислотный остаток
 const PART=[['#ff6f91',W],[B,W]],unit=(X,u)=>{const p=u.split(' '),g=X.group();let x=0;const T=p.map((s,i)=>{const m=plate(X,s,p.length>1?PART[i][0]:W,p.length>1?PART[i][1]:D,1.3);m.children[0].geometry.computeBoundingBox();const b=m.children[0].geometry.boundingBox,w=b.max.x-b.min.x;m.position.x=x+w/2;x+=w+.06;g.add(m);return m});T.forEach(m=>m.position.x-=(x-.06)/2);g.userData.w=x-.06;return g};

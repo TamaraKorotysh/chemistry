@@ -41,6 +41,8 @@ body[data-v=les] header,body[data-v=les] footer{display:none}
 #beaker{position:relative;width:100%;height:100%}#beaker canvas{display:none;width:100%;height:100%;cursor:grab}#beaker.is3d canvas{display:block}#beaker.is3d #svg{display:none}#svg{display:block;width:100%;height:100%;background:#b4dcfa;overflow:visible}
 .tools{position:absolute;right:10px;bottom:10px;display:none;gap:6px}#beaker.is3d .tools{display:flex}.tools button{background:#101a30c9;color:#fff;border-radius:12px;padding:0 13px;font-size:15px;font-weight:700}@media(hover:hover){.tools button:hover{background:#101a30}}
 .hero .tools{display:none!important}
+/* в лаборатории кнопки «Повторить» и «Взболтать» стоят под стаканом, а не на его подставке */
+#drop3 #beaker.is3d{height:calc(100% - 52px)}#drop3 .tools{bottom:-50px}
 
 #grs{display:flex;gap:8px;flex-wrap:wrap}#grs button{border:2px solid var(--line);border-radius:14px;padding:4px 22px;font-weight:800}#grs [aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
 .pickg{padding-block:22px}.pickg>div{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}

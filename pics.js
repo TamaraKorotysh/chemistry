@@ -1,6 +1,6 @@
 /* Рисунки к урокам и словарю. Pics.draw('имя:параметры') возвращает SVG 360×340 на светлом поле (fond).
    mols:H2,H2O   модели молекул            rx:2H2+O2=2H2O   реакция в моделях
-   tubes:#цвет подпись,…  пробирки (после цвета: ^ газ, _ осадок)   blocks:H Cl|Na OH>…  части веществ
+   tubes:#цвет подпись,…  пробирки (после цвета: ^ газ, _ осадок, ~ мутная)   blocks:H Cl|Na OH>…  части веществ
    think:O|H2O   вопрос без подсказки: атом, формула, либо egg, soapbar, sugar, oilfat, bread, stove, things, drop, balloon, cloud
    mixes, conc[:sat], share:20|80, ions:Ba²⁺|SO₄²⁻>BaSO4, dis, elec[:melt], allo, tags:раз|два, chain:S>SO2, flames, rust, metal[:mix], pipe, furnace, npk, pores, cave, warm   для 9 класса
    org:C2H6,C2H4  модели с палочками-связями (до четырёх)   str:C2H4|C2H2 структурные формулы   strH:CH4 то же, но каждый водород отдельно   sk:C5H12 скелетная формула
@@ -25,7 +25,7 @@ const mol=(f,x,y,k=1,l=1)=>(LAY[f]||[]).map(([e,a,b])=>ball(x+a*k,y+b*k,e,k,l)).
 const NM={H2:'водород',O2:'кислород',N2:'азот',O3:'озон',H2O:'вода',CO2:'углекислый газ',CH4:'метан',NH3:'аммиак',SO2:'сернистый газ',CO:'угарный газ',P4:'белый фосфор',S8:'сера',HCl:'хлороводород',Cl2:'хлор',H2S:'сероводород',SO3:'оксид серы(VI)',H2O2:'пероксид',NO:'оксид азота(II)',NO2:'бурый газ',F2:'фтор',Br2:'бром',I2:'иод'};
 const J=i=>{const x=Math.sin(i*127.1+3.7)*43758.5;return x-Math.floor(x)};
 const glass=(x,y,w,h,r=w/2)=>`<path d="M${x-w/2-4} ${y}H${x+w/2+4}M${x-w/2} ${y}V${y+h-r}A${r} ${r} 0 0 0 ${x+w/2} ${y+h-r}V${y}" fill="none" stroke="#5d80ab" stroke-width="4" stroke-linecap="round"/><path d="M${x-w/2+9} ${y+16}V${y+h-r-8}" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".55"/>`;
-const tube=(x,c,t,n)=>{const gas=c.includes('^'),sed=c.includes('_'),col=c.replace(/[\^_]/g,''),w=n>3?48:58,y=52,h=210,ly=132,r=w/2;
+const tube=(x,c,t,n)=>{const gas=c.includes('^'),sed=c.includes('_'),col=c.replace(/[\^_~]/g,''),w=n>3?48:58,y=52,h=210,ly=132,r=w/2;
   return`<path d="M${x-r} ${ly}H${x+r}V${y+h-r}A${r} ${r} 0 0 1 ${x-r} ${y+h-r}Z" fill="${col}"/><ellipse cx="${x}" cy="${ly}" rx="${r}" ry="5" fill="#fff" opacity=".35"/>${sed?`<path d="M${x-r} ${y+h-r-8}Q${x} ${y+h-r-26} ${x+r} ${y+h-r-8}V${y+h-r}A${r} ${r} 0 0 1 ${x-r} ${y+h-r}Z" fill="#fff" opacity=".9"/>`:''}${gas?[0,1,2,3,4,5,6].map(i=>`<circle cx="${x-r*.6+J(i)*r*1.2}" cy="${ly+12+J(i+9)*82}" r="${3+J(i+4)*4}" fill="#fff" stroke="#5b9bd0" stroke-width="1.2"/>`).join(''):''}${glass(x,y,w,h)}${T(x,294,t,{s:n>3?14:16})}`};
 const arrow=(x,y,l=34)=>`<path d="M${x} ${y}h${l}m-11 -9l11 9l-11 9" fill="none" stroke="#e0356f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
 const flame=(x,y,k=1)=>`<g class="flm" style="transform-origin:${x}px ${y}px"><path d="M${x} ${y-92*k}C${x-46*k} ${y-48*k} ${x-42*k} ${y-14*k} ${x-22*k} ${y}H${x+22*k}C${x+42*k} ${y-14*k} ${x+46*k} ${y-48*k} ${x} ${y-92*k}Z" fill="#ff8a1f"/><path d="M${x} ${y-50*k}C${x-20*k} ${y-28*k} ${x-18*k} ${y-8*k} ${x-10*k} ${y}H${x+10*k}C${x+18*k} ${y-8*k} ${x+20*k} ${y-28*k} ${x} ${y-50*k}Z" fill="#ffe98a"/></g>`;
