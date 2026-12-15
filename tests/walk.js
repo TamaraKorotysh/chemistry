@@ -1,4 +1,4 @@
-// Проход всех уроков кликами. В консоли страницы: (0,eval)(await(await fetch("tests/walk.js")).text());await walk() — все классы, await walk(10) — один класс
+// Проход всех уроков и проверок глав кликами. В консоли страницы: (0,eval)(await(await fetch("tests/walk.js")).text());await walk() — все классы, await walk(10) — один класс
 // Засчитывает все уроки, поэтому запускать только на чистой копии сайта и потом очистить localStorage.himlab.
 window.walk=async gr=>{
 const C_=(0,eval)('Course'),q=s=>document.querySelector(s),w=ms=>new Promise(r=>setTimeout(r,ms)),t_=await(await fetch('tests/course-test.js',{cache:'reload'})).text(),i_=t_.indexOf('const R=(x,n)'),ROUTE=new Function(t_.slice(i_,t_.indexOf('};',i_)+2)+'return ROUTE')();
@@ -27,6 +27,10 @@ for(const l of C_.all.filter(l=>!gr||l.gr===gr)){const h='#l-'+l.id;if(location.
   if(c.k==='quiz'){for(const k of c.o.keys())if(k!==c.a)click(`[data-c="${k}"]`,id);click(`[data-c="${c.a}"]`,id);look(id)}
   if(q('#nx').disabled||q('#nx').hidden){bad(id,'застряли');break}q('#nx').click()}
  if(!q('.ends'))bad(l.id,'нет конца');look(l.id+' конец')}
+// проверь себя: каждая глава, отвечаем первым вариантом, в конце должен быть итог
+for(const g of C_.grades.filter(g=>!gr||g.n===gr))for(let i=0;i<g.ch.length;i++){const h=`#t-${g.n}-${i}`;await new Promise(r=>{addEventListener('hashchange',r,{once:true});location.hash=h});await w(90);
+ let n=0;while(q('#lc [data-dq]')&&n<12){look(h+'#'+n);click('[data-dq="0"]',h);look(h+'#'+n+' ответ');if(!click('#nx',h))break;n++}
+ if(n<Math.min(8,g.ch[i].L.length*2))bad(h,'мало вопросов',n);if(!q('.ends'))bad(h,'нет итога');look(h+' итог')}
 removeEventListener('error',er);console.error=ce;
 // главная и словарь: страница не шире экрана (сравниваем с clientWidth: innerWidth на телефоне растягивается вместе со страницей)
 const go=async h=>{await new Promise(r=>{addEventListener("hashchange",r,{once:true});location.hash=h});await w(200)},wide=n=>{const d=document.documentElement;if(d.scrollWidth>d.clientWidth)bad(n,"ширина",d.scrollWidth)};
