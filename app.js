@@ -349,8 +349,9 @@ $('v-hi').onclick=e=>{const t=e.target.closest('button');if(!t)return;helloOff(+
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('v-hi').hidden)helloOff(0)});
 $('again').onclick=()=>{scrollTo(0,0);hello(true)};
 // ----- написать автору -----
-// MAIL.url: адрес службы отправки писем (например, после переезда на GitHub Pages). Пока пусто — открываем почту человека с готовым письмом.
-const MAIL={to:'tamarushka777@gmail.com',url:''};
+// Письма идут через FormSubmit (formsubmit.co): первое письмо присылает автору ссылку «Activate Form», после неё письма приходят на MAIL.to.
+// Если служба недоступна (на claude.ai запросы к чужим сайтам запрещены) — открываем почту человека с готовым письмом.
+const MAIL={to:'tamarushka777@gmail.com',url:'https://formsubmit.co/ajax/tamarushka777@gmail.com'};
 {const d=$('wd'),f=$('wf'),m=$('wm'),st=$('ws'),fb=$('wfb'),go_=$('wgo');let txt='';
  const say=(t,c='')=>{st.textContent=t;st.className=c};
  const letter=()=>{const n=$('wn').value.trim(),e=$('we').value.trim(),w=location.hash.slice(1)||'главная';return m.value.trim()+'\n\n— '+(n||'без имени')+', почта для ответа: '+e+'\nСтраница: '+w};
@@ -360,9 +361,9 @@ const MAIL={to:'tamarushka777@gmail.com',url:''};
  f.onsubmit=async e=>{e.preventDefault();if(!m.value.trim()){say('Напишите сообщение','bad');m.focus();return}
   const we=$('we');if(!we.value.trim()){say('Введите почту, чтобы автор мог ответить','bad');we.focus();return}if(!we.checkValidity()){say('Проверьте почту: похоже, в ней ошибка','bad');we.focus();return}
   txt=letter();
-  if(MAIL.url){go_.disabled=true;say('Отправляю…');try{const r=await fetch(MAIL.url,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({message:txt,name:$('wn').value.trim(),email:$('we').value.trim(),_subject:'Химлаборатория: сообщение'})});if(!r.ok)throw 0;say('Спасибо! Письмо отправлено.','ok');m.value='';return}catch{go_.disabled=false;say('Не получилось отправить. Можно отправить через свою почту:','bad')}}
+  if($('wbot').checked)return;const live=!!MAIL.url;if(live){go_.disabled=true;say('Отправляю…');try{const r=await fetch(MAIL.url,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({name:$('wn').value.trim()||'без имени',email:$('we').value.trim(),message:txt,_subject:'Химлаборатория: сообщение',_replyto:$('we').value.trim(),_template:'box',_captcha:'false'})}),j=await r.json().catch(()=>({}));if(!r.ok||String(j.success)!=='true')throw 0;go_.disabled=false;say('Спасибо! Письмо отправлено. Автор ответит на вашу почту.','ok');m.value='';fb.hidden=true;return}catch{go_.disabled=false;say('Не получилось отправить отсюда. Открываю вашу почту с готовым письмом:','bad')}}
   const a=document.createElement('a');a.href='mailto:'+MAIL.to+'?subject='+encodeURIComponent('Химлаборатория: сообщение')+'&body='+encodeURIComponent(txt);a.target='_blank';a.rel='noopener';document.body.append(a);try{a.click()}catch{}a.remove();
-  if(!MAIL.url)say('Открываю почту с готовым письмом. Осталось нажать «Отправить» в почте.','ok');fb.hidden=false};
+  if(!live)say('Открываю почту с готовым письмом. Осталось нажать «Отправить» в почте.','ok');fb.hidden=false};
  $('wcp').onclick=()=>{const b=$('wcp'),ok=()=>{b.textContent='Письмо скопировано';setTimeout(()=>b.textContent='Скопировать письмо',3000)},
   old=()=>{const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');t.style.cssText='position:fixed;opacity:0';f.append(t);t.select();let r=false;try{r=document.execCommand('copy')}catch{}t.remove();r?ok():(b.textContent='Не вышло, выделите текст сообщения')};
   try{navigator.clipboard.writeText(txt).then(ok,old)}catch{old()}}}
