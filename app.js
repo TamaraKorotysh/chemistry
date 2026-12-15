@@ -211,6 +211,8 @@ $('qa').onclick=e=>{const t=e.target.closest('[data-a]');if(t&&!t.disabled)answe
 $('toshelf').onclick=()=>$('shelf').scrollIntoView({behavior:'smooth'});
 
 // ---------- главная ----------
+// карточки «А ты знал?» вставляет сам app.js: если браузер взял старый app.js из кэша, а facts.js уже новый, урок не сломается
+if(typeof Facts!=='undefined')Facts.put(Course);
 const {grades,SOON,all}=Course,byId=Object.fromEntries(all.map(l=>[l.id,l])),done=l=>mem.course.includes(l.id),UR=['урок','урока','уроков'];
 const G=()=>grades.find(g=>g.n===mem.gr)||grades[0],lessons=g=>g.ch.flatMap(c=>c.L);
 const nextL=()=>lessons(G()).find(l=>!done(l));
@@ -378,7 +380,7 @@ const keep=q=>{lesson();$('lc').querySelector(q)?.focus({preventScroll:true})};
 
 // ---------- словарь ----------
 function dict(){const q=$('dq').value.trim().toLowerCase(),n=Object.keys(Terms).filter(w=>!q||w.toLowerCase().includes(q)).sort((a,b)=>a.localeCompare(b,'ru'));
-  $('dl').innerHTML=n.map(w=>{const[g,d,s,p]=Terms[w];return`<details data-d="${w}" ${q&&n.length<4?'open':''}><summary><b>${w}</b><small>${g} класс</small></summary><div class="dd"><div><h3>Определение</h3><p>${F(d)}</p><h3>Простыми словами</h3><p class="big">${F(s)}</p>${Facts.dict(w,F)}</div>${p?`<svg viewBox="0 0 360 340" role="img" aria-label="Рисунок: ${w}">${Pics.draw(p)}</svg>`:''}</div></details>`}).join('')||'<p>Такого слова нет. Попробуй короче, например «кисл».</p>'}
+  $('dl').innerHTML=n.map(w=>{const[g,d,s,p]=Terms[w];return`<details data-d="${w}" ${q&&n.length<4?'open':''}><summary><b>${w}</b><small>${g} класс</small></summary><div class="dd"><div><h3>Определение</h3><p>${F(d)}</p><h3>Простыми словами</h3><p class="big">${F(s)}</p>${typeof Facts!=='undefined'?Facts.dict(w,F):''}</div>${p?`<svg viewBox="0 0 360 340" role="img" aria-label="Рисунок: ${w}">${Pics.draw(p)}</svg>`:''}</div></details>`}).join('')||'<p>Такого слова нет. Попробуй короче, например «кисл».</p>'}
 function word(w){$('dq').value='';dict();const e=[...$('dl').children].find(x=>x.dataset.d===w);if(e){e.open=true;e.scrollIntoView({block:'start'})}}
 $('dq').oninput=dict;
 

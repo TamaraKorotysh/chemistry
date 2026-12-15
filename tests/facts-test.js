@@ -2,6 +2,7 @@
 const fs=require('fs'),path=require('path'),rd=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 const{C,F,T,P,D}=new Function(['chem','org','terms','pics','pics3d','toy','grade7','grade9','grade10','grade11','course','facts','labs'].map(f=>rd(f+'.js')).join(';\n')+';return{C:Course,F:Facts,T:Terms,P:Pics3D,D:Pics}')();
 let e=0,n=0;const is=(ok,...x)=>{n++;if(!ok){e++;console.log('ОШИБКА',...x)}};
+F.put(C);F.put(C);// второй вызов ничего не должен добавить
 const md=rd('Источники фактов.md'),seen=new Set();
 for(const[k,v]of Object.entries(F.L)){const l=C.all.find(l=>l.id===v.at);
  is(l&&l.k,'нет урока',k,v.at);if(!l)continue;
@@ -15,5 +16,5 @@ for(const[k,v]of Object.entries(F.L)){const l=C.all.find(l=>l.id===v.at);
  if(v.pic){is(P.has(v.pic),'нет объёмного рисунка',k,v.pic);is(D.draw(v.pic),'нет плоского запасного рисунка',k,v.pic)}
  if(v.w)is(T[v.w],'нет слова в словаре',k,v.w);
  is(F.card(l.k[i]).includes('А ты знал?'),'карточка не рисуется',k)}
-F.put(C);is(C.all.flatMap(l=>l.k||[]).filter(c=>c.k==='fact').length===Object.keys(F.L).length,'карточка вставилась дважды');
+is(C.all.flatMap(l=>l.k||[]).filter(c=>c.k==='fact').length===Object.keys(F.L).length,'карточка вставилась дважды');
 console.log('фактов',Object.keys(F.L).length,'проверок',n,'ошибок',e);process.exitCode=e?1:0;

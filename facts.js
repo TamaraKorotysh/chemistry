@@ -1,7 +1,7 @@
 /* «А ты знал?»: интересные факты о веществах. Тексты свои, факты сверены минимум по двум источникам.
    Ключ: вещество. at урок, где о нём впервые рассказывают, n название, f формула, pic рисунок карточки (можно без него,
    тогда остаётся прошлый рисунок), w слово в словаре (если есть), x факты (1–2 коротких), src ссылки для взрослых (детям не показываем).
-   Список всех фактов с источниками: «Источники фактов.md». Карточка встаёт в урок перед первой проверкой. */
+   Список всех фактов с источниками: «Источники фактов.md». Карточка встаёт в урок перед первой проверкой: её вставляет app.js вызовом Facts.put(Course), сам facts.js уроки не трогает. */
 const Facts=(()=>{
 const L={
 'озон':{at:'k7-5',n:'Озон',f:'O3',pic:'mols:O3',
@@ -163,5 +163,4 @@ function put(C){for(const[key,v]of Object.entries(L)){const l=C.all.find(l=>l.id
   const i=l.k.findIndex(c=>c.k==='quiz');l.k.splice(i<0?l.k.length:i,0,{k:'fact',key,pic:v.pic})}}
 const card=(c,F=s=>s)=>{const v=L[c.key];return`<div class="fhd">${BULB}<div><h2>А ты знал?</h2><span class="fwho">${v.n}${v.f?' '+F(v.f):''}</span></div></div><div class="fact">${v.x.map(x=>`<p>${F(x)}</p>`).join('')}</div>`};
 const dict=(w,F=s=>s)=>{const ks=byW[w];if(!ks)return'';const one=ks.length<2;return`<div class="dfact"><h3>${BULB}А ты знал?</h3>${ks.map(k=>(one?'':`<p><b>${L[k].n}.</b></p>`)+L[k].x.map(x=>`<p>${F(x)}</p>`).join('')).join('')}</div>`};
-if(typeof Course!=='undefined')put(Course);
 return{L,put,card,dict}})();
