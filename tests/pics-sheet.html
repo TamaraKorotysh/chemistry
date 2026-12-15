@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Все плоские рисунки</title>
+<!-- Лист для проверки глазами. ?k=pic рисунки уроков и словаря, ?k=lab тренажёры, ?k=who загадки; ?f=tubes отбор по началу имени, ?p=0 страница, ?n=40 сколько на странице, ?w=220 ширина, ?h=208 высота -->
+<style>body{margin:6px;font:11px Nunito,system-ui,sans-serif;background:#fff;color:#14213a}#o{display:flex;flex-wrap:wrap;gap:6px}figure{margin:0;overflow:hidden}.b{overflow:hidden;border-radius:10px}svg{display:block;overflow:visible;width:100%;height:100%}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap"><div id="o"></div>
+<script src="../chem.js"></script><script src="../org.js"></script><script src="../terms.js"></script><script src="../pics.js"></script><script src="../pics3d.js"></script><script src="../grade7.js"></script><script src="../grade9.js"></script><script src="../grade10.js"></script><script src="../grade11.js"></script><script src="../course.js"></script><script src="../labs.js"></script>
+<script>(async()=>{
+const q=new URLSearchParams(location.search),k=q.get('k')||'pic',N=+q.get('n')||40,p=+q.get('p')||0,W=+q.get('w')||220,H=+q.get('h')||W*.95,A=[];
+if(k==='pic'){const S=new Set(Object.values(Terms).map(x=>x[3]).filter(Boolean));for(const l of Course.all)for(const c of l.k||[])if(c.pic)S.add(c.pic);S.add('star');for(const s of[...S].sort())A.push([s,()=>Pics.draw(s)])}
+if(k==='lab'){const t=await(await fetch('course-test.js',{cache:'reload'})).text(),i=t.indexOf('const R=(x,n)'),RT=new Function(t.slice(i,t.indexOf('};',i)+2)+'return ROUTE')();
+ for(const l of Course.all)for(const c of l.k||[])if(c.k==='lab'){const b=Labs[c.lab],r=RT[l.id]||[];for(const u of new Set([0,r.length>>1,r.length]))A.push([c.lab+' '+l.id+' '+u,()=>{const s=b.start(c);for(const x of r.slice(0,u))b.act(s,x,c);return b.pic(s,c)}])}}
+if(k==='who')for(const l of Course.all)if(l.who?.pic)for(const u of l.who.o)for(const t of[null,...l.who.te])for(const w of t?[0]:[0,1])A.push([l.id+' '+u+' '+(t||'')+(w?' ответ':''),()=>Labs.who[l.who.pic](u,t?[t]:[],t,w)]);
+if(q.get('each')){const m={};for(let i=A.length-1;i>=0;i--){const b=A[i][0].split(/[: ]/)[0];if((m[b]=(m[b]||0)+1)>+q.get('each')||b==='ask')A.splice(i,1)}}// each=3: не больше трёх рисунков каждого вида
+const L=A.filter(a=>!q.get('f')||q.get('f').split(',').some(f=>a[0].startsWith(f)));window.total=L.length;
+for(const[n,f]of L.slice(p*N,p*N+N)){const e=document.createElement('figure');e.style.width=W+'px';let h;try{h=f()}catch(x){h='';(window.err??=[]).push(n+x)}e.innerHTML=`<div class="b" style="height:${H}px"><svg viewBox="0 0 360 340">${h}</svg></div>${n.replace(/</g,'&lt;').slice(0,40)}`;o.append(e)}
+window.done=1})()</script>

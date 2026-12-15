@@ -1,12 +1,15 @@
-/* Экраны: путь, урок, лаборатория, справочник. Химия в chem.js, уроки в course.js, особые опыты в labs.js */
+/* Экраны: приветствие, главная, урок по карточкам, лаборатория, словарь.
+   Химия в chem.js, уроки в grade7.js, course.js, grade9.js, grade10.js и grade11.js, органика в org.js, термины в terms.js, рисунки в pics.js и pics3d.js, тренажёры в labs.js, 3D-стакан в stage3d.js.
+   Память (ключ himlab): log журнал, done задания, course пройденные уроки, gr класс, at [урок, карточка, прогноз], hi приветствие показано, look вид (dark тёмный, иначе светлый). */
 {
 const $=i=>document.getElementById(i),{R,SH,react,ionic}=Chem,EX=Course.EX,info=f=>EX[f]||Chem.info(f),sub=f=>R[f]||EX[f];
-const F=f=>f.replace(/([A-Za-z)\]])(\d+)/g,'$1<sub>$2</sub>');
+const F=f=>f.replace(/([A-Za-z)\]])(\d+)/g,'$1<sub>$2</sub>').replace(/\)n(?![a-z])/g,')<sub>n</sub>');
+const lb=f=>F(EX[f]?.l??f);// подпись вещества: у органики она бывает своей
 const low=s=>s[0].toLowerCase()+s.slice(1);
 let mem={done:[],log:[]};try{const m=JSON.parse(localStorage.himlab||'');if(Array.isArray(m.done)&&Array.isArray(m.log))mem=m;mem.log=mem.log.filter(x=>R[x[0]]&&(!x[1]||R[x[1]]))}catch(e){}
 if(!Array.isArray(mem.course))mem.course=[];
 const save=()=>{try{localStorage.himlab=JSON.stringify(mem)}catch(e){}};
-let a='CuSO4',b='NaOH',heat=false,tab='salt',quiz=null,score=[0,0];
+let a=null,b=null,heat=false,tab='salt',quiz=null,score=[0,0];
 
 // сколько всего реакций в лаборатории
 const names=Object.keys(R),sig=r=>r.l.map(x=>x[1]).sort().join('+')+'='+r.p.map(x=>x[1]).sort().join('+');
@@ -15,15 +18,16 @@ names.forEach((x,i)=>{for(let j=i;j<names.length;j++){const y=j===i?null:names[j
   for(const r of[c,h])if(r.ok)ALL.add(sig(r));
   if(y&&(c.ok||h.ok))YES.push([x,y]);else if(y&&!c.out&&!c.ind&&R[x].k!=='ind'&&R[y].k!=='ind')NO.push([x,y])}});
 
-const num=n=>n>1?n:'';
+const num=n=>n>1||typeof n==='string'?n:'';
 function eqHTML(r){
   const gasIn=r.l.some(x=>info(x[1]).st==='g'),dry=!r.aq;
-  const s=(q,p)=>q.map(([n,f])=>{let m='';if(p){const st=info(f).st;if((st==='g'||f==='HCl'&&dry)&&!gasIn)m='↑';else if(st==='s'&&r.aq)m='↓'}return`<span>${num(n)}${F(f)}${m}</span>`}).join(' + ');
+  const s=(q,p)=>q.filter(x=>x[1]!==r.cat).map(([n,f])=>{let m='';if(p){const st=info(f).st;if((st==='g'||f==='HCl'&&dry)&&!gasIn&&!r.quiet?.includes(f))m='↑';else if(st==='s'&&r.aq)m='↓'}return`<span>${num(n)}${F(f)}${m}</span>`}).join(' + ');
   return s(r.l)+' '+(r.rev?'⇄':'→')+' '+s(r.p,1);
 }
 const ionHTML=s=>s.map(([n,f,z])=>`<span style="white-space:nowrap">${num(n)}${F(f)}${z?`<sup>${Math.abs(z)>1?Math.abs(z):''}${z>0?'+':'−'}</sup>`:''}</span>`).join(' + ');
 
 function seeText(r){
+  if(r.org)return r.see+'.';
   const out=[];if(r.see)out.push(r.see);
   const has=f=>r.see.includes(f.replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]))||r.see.includes('осад');
   const gi=r.l.some(x=>info(x[1]).st==='g');
@@ -41,10 +45,11 @@ function scene(r,a,b){
   const xs=[a,b].filter(f=>f&&f!=='лучинка').map(sub);let liq=null,sed=[],gas=null,bub=false;
   const wet=r.ok?r.aq:xs.some(x=>x.st==='aq'||x.st==='l'&&x.f!=='SO3');
   if(r.ok){const p=r.p.map(x=>info(x[1]));
-    if(wet){const c=p.find(x=>x.st==='aq'&&x.cw),i2=r.p.some(x=>x[1]==='I2');liq=i2?'#a8642a':c?c.col:'#cfe8f7'}
+    if(wet){const c=p.find(x=>x.st==='aq'&&x.cw),i2=r.p.some(x=>x[1]==='I2');liq=r.tint?r.tint:i2?'#a8642a':c?c.col:'#cfe8f7'}
     sed=p.filter(x=>x.st==='s'&&x.f!=='I2').map(x=>x.col);
     const g=p.filter(x=>x.st==='g');bub=g.length>0;gas=g.find(x=>x.cw)?.col||(g.length?'#dbeaf3':null);
     if(!wet&&p.some(x=>x.st==='l'))liq=null;
+    if(r.quiet)bub=false;if(r.mirror)sed=[];
   }else{
     if(wet){const c=xs.find(x=>x.k==='ind')||xs.find(x=>x.st==='aq'&&x.cw);liq=r.ind?r.col:c?c.col:'#cfe8f7'}
     sed=xs.filter(x=>x.st==='s').map(x=>x.col);const g=xs.find(x=>x.st==='g');gas=g?g.col:null;
@@ -54,10 +59,10 @@ function scene(r,a,b){
 const rnd=(i,k)=>{const x=Math.sin(i*91.7+k*47.3)*9999;return x-Math.floor(x)};
 // el: куда рисуем; own: своя картинка вместо расчёта (загадки)
 function paint(el,r,a,b,heat,own){
-  const s=own||scene(r,a,b),B=292,id='in-'+el.id;let h='';
+  const s=own||scene(r,a,b),B=292,id='in-'+el.id;let h=Pics.fond('',heat?318:252);
   h+=`<defs><clipPath id="${id}"><path d="M91 52V274Q91 ${B} 109 ${B}H251Q269 ${B} 269 274V52Z"/></clipPath></defs>`;
-  h+=`<ellipse cx="184" cy="${heat?362:304}" rx="124" ry="8" fill="#00000030"/>`;
-  if(heat)h+=`<path d="M62 300H298M84 300L66 364M276 300L294 364" stroke="#d7e2ec" stroke-width="5" stroke-linecap="round" fill="none"/><g class="fl"><path d="M180 298C156 318 154 334 162 352H198C206 334 204 318 180 298Z" fill="#ff9d1f"/><path d="M180 318C168 330 168 340 172 352H188C192 340 192 330 180 318Z" fill="#fff1a8"/></g><path d="M166 350H194V366H166Z" fill="#8fa3b5"/>`;
+  h+=`<ellipse cx="184" cy="${heat?362:304}" rx="124" ry="8" fill="#5b3413" opacity=".25"/>`;
+  if(heat)h+=`<path d="M62 300H298M84 300L66 364M276 300L294 364" stroke="#7d93ab" stroke-width="5" stroke-linecap="round" fill="none"/><g class="fl"><path d="M180 298C156 318 154 334 162 352H198C206 334 204 318 180 298Z" fill="#ff9d1f"/><path d="M180 318C168 330 168 340 172 352H188C192 340 192 330 180 318Z" fill="#fff1a8"/></g><path d="M166 350H194V366H166Z" fill="#8fa3b5"/>`;
   h+=`<path d="M91 52V274Q91 ${B} 109 ${B}H251Q269 ${B} 269 274V52Z" fill="#f4f9fd"/><g clip-path="url(#${id})">`;
   if(s.gas)h+=`<rect x="88" y="66" width="186" height="${s.wet?90:228}" fill="${s.gas}" opacity="${s.gas==='#dbeaf3'?.6:.75}"/>`;
   if(s.wet)h+=`<path d="M88 150Q134 144 180 150T272 150V296H88Z" fill="${s.liq}" style="transition:fill .5s"/><path d="M88 150Q134 144 180 150T272 150" stroke="#ffffffb0" stroke-width="4" fill="none"/>`;
@@ -67,13 +72,34 @@ function paint(el,r,a,b,heat,own){
   if(s.bub)h+=[...Array(13)].map((_,k)=>`<circle class="bub" style="animation-delay:${-rnd(k,3)*2.2}s" cx="${106+rnd(k,1)*148}" cy="${270-rnd(k,2)*20}" r="${3+rnd(k,4)*5}" fill="#ffffffa8" stroke="#6d8ba466"/>`).join('');
   const al=r.ok&&s.wet&&[a,b].find(f=>f==='Na'||f==='K');
   if(al)h+=`<g class="run">${al==='K'?'<path d="M180 148C162 132 168 112 180 92C192 112 198 132 180 148Z" fill="#a45cff"/><path d="M180 146C172 136 174 126 180 114C186 126 188 136 180 146Z" fill="#f0dcff"/>':''}<circle cx="180" cy="147" r="11" fill="${sub(al).col}" stroke="#5d6b78" stroke-width="2"/><circle cx="176" cy="143" r="3" fill="#fff"/></g>`;
+  if(r.ok&&r.burn)h+=`<path d="M180 80C120 150 112 200 140 244H220C248 200 240 150 180 80Z" fill="${r.burn}" opacity=".85"/><path d="M180 140C150 184 150 214 164 244H196C210 214 210 184 180 140Z" fill="#fffbe6"/>`+(r.soot?[[150,76,15],[188,58,20],[222,80,13],[176,92,10]].map(([x,y,q])=>`<circle cx="${x}" cy="${y}" r="${q}" fill="#22242a" opacity=".8"/>`).join(''):'');
+  if(r.top)h+='<rect x="88" y="146" width="186" height="58" fill="#ffe08a" opacity=".3"/><path d="M88 204H274" stroke="#fff" stroke-width="4"/>';
+  if(r.ok&&r.mirror)h+='<rect x="88" y="146" width="186" height="152" fill="#b9c3cf"/><path d="M112 150L150 290M140 150L162 230M226 150L250 290" stroke="#f4f8fc" stroke-width="9"/>';
   if(s.dropw)h+=[[104,120],[120,92],[254,108],[246,146],[110,160]].map(([x,y])=>`<path d="M${x} ${y}q7 11 0 15q-7 -4 0 -15Z" fill="#7cc0ea"/>`).join('');
-  h+=`</g><path d="M78 46Q91 48 91 62V274Q91 ${B} 109 ${B}H251Q269 ${B} 269 274V62Q269 48 278 46Z" fill="none" stroke="#d9ecfb" stroke-width="6" stroke-linejoin="round"/><path d="M106 74V258" stroke="#ffffffcc" stroke-width="7" stroke-linecap="round"/>`;
+  h+=`</g><path d="M78 46Q91 48 91 62V274Q91 ${B} 109 ${B}H251Q269 ${B} 269 274V62Q269 48 278 46Z" fill="none" stroke="#7fa1c6" stroke-width="6" stroke-linejoin="round"/><path d="M106 74V258" stroke="#ffffffcc" stroke-width="7" stroke-linecap="round"/>`;
   h+=[110,150,190,230].map((y,i)=>`<path d="M${i%2?244:236} ${y}H262" stroke="#4a6f92" stroke-width="2.5" opacity=".55"/>`).join('');
   if(b==='лучинка')h+=`<path d="M${heat?'214 118L300 8':'222 104L308 -6'}" stroke="#b98a52" stroke-width="7" stroke-linecap="round"/>`+(heat?'<path d="M214 122C190 108 194 84 212 58C232 84 238 108 214 122Z" fill="#ffb42b"/><path d="M214 118C204 110 206 98 213 86C222 98 224 110 214 118Z" fill="#fff6cf"/>':'<circle cx="222" cy="104" r="6" fill="#ff6a1c"/>');
   el.setAttribute('viewBox',innerWidth>640?'0 0 360 372':heat?'0 34 360 338':'0 34 360 282');el.innerHTML=h;
 }
-const draw=r=>{paint($('svg'),r,a,b,heat);push3(lab3,r,a,b,heat)};
+const draw=r=>Bk.show(r.ok===undefined?null:r,a,b,heat);
+// ---------- 3D-стакан: один на весь сайт, переезжает с экрана на экран; если 3D недоступно, рисуем плоский ----------
+const Bk=(()=>{const host=$('beaker'),svg=$('svg'),park=$('park');const calm=matchMedia('(prefers-reduced-motion:reduce)');// без лишнего движения: сразу показываем итог опыта
+  let st=null,state='',cur=null;
+  const R3={R:{...R,...EX},info};
+  const fall=()=>{st=null;state='off';host.classList.remove('is3d');again()};
+  const again=()=>{if(!cur)return;const[r,a,b,h]=cur,two=a==='лучинка'||b==='лучинка';host.classList.toggle('is3d',!!st&&!two);
+    if(st&&!two){st.set(r||{},a,b,h);if(calm.matches)st.show(14)}else if(a)paint(svg,r||{ok:false},a,b,h);else paint(svg,{ok:false},null,null,false,{sed:[],wet:false})};
+  const load=()=>{if(state)return;state='wait';Stage3D.create(host,{chem:R3,onFail:fall}).then(s=>{st=s;state='on';again()}).catch(e=>{console.warn('3D недоступно:',e.message);fall()})};
+  $('rep').onclick=()=>st?.replay();$('stir').onclick=()=>st?.stir();
+  return{put(el){(el||park).append(host);if(el)load()},show(...x){cur=x;again()},get stage(){return st}}})();
+
+// ---------- объёмные рисунки: свой холст в уроке; пока он не готов или не запустился, виден плоский рисунок ----------
+const P3=(()=>{const host=$('l3d'),calm=matchMedia('(prefers-reduced-motion:reduce)');let st=null,state='',cur=null;
+  const sync=()=>{if(!st||!cur)return;host.hidden=false;$('lsvg').style.display='none';try{const re=st.show(cur,calm.matches);$('zre').hidden=calm.matches||!re}catch(e){st.destroy();off(e)}};
+  const off=e=>{st=null;state='off';if(e)console.warn('3D-рисунок недоступен:',e.message||e);host.hidden=true;if(cur)$('lsvg').style.display=''};
+  const load=()=>{if(state)return;state='wait';Pics3D.create(host,{onFail:off}).then(s=>{st=s;state='on';sync()}).catch(off)};
+  $('zre').onclick=()=>st?.replay();
+  return{load,show(s){if(!Pics3D.has(s)||cur===s)return;cur=s;load();sync()},on:s=>cur===s,hide(){cur=null;host.hidden=true;st?.stop()},get stage(){return st}}})();
 
 // ---------- задания ----------
 const P=(r,f)=>r.ok&&r.p.some(x=>x[1]===f),inL=(r,f)=>r.ok&&r.l.some(x=>x[1]===f);
@@ -104,10 +130,11 @@ function log(){const n=found();$('count').textContent=`Открыто реакц
 function record(r,a,b,heat){const s=sig(r);mem.log=mem.log.filter(x=>{const y=react(...x);return y.ok&&sig(y)!==s});mem.log.unshift([a,b,heat]);save();log()}
 
 // ---------- полка ----------
+const known=()=>new Set(Course.grades.filter(g=>g.n<=(mem.gr||7)).flatMap(g=>g.ch.flatMap(c=>c.L.flatMap(l=>(l.k||[]).flatMap(k=>k.k==='do'?k.sh:[])))));
 function shelf(){
-  const q=$('q').value.trim().toLowerCase(),hint=$('hint').checked&&a;
+  const q=$('q').value.trim().toLowerCase(),hint=$('hint').checked&&a,kn=$('allr').checked?null:known();
   $('tabs').innerHTML=SH.map(([k,n])=>`<button role="tab" id="t-${k}" data-k="${k}" aria-selected="${!q&&k===tab}">${n}</button>`).join('');
-  const g=q?names.filter(f=>{const i=R[f];return f.toLowerCase().includes(q)||i.name.includes(q)||i.sub.includes(q)||SH.find(s=>s[0]===i.g)[1].toLowerCase().includes(q)||({met:'металл',non:'неметалл',acid:'кислота',base:'основание',salt:'соль',ox:'оксид'}[i.g]||'').includes(q)}):names.filter(f=>R[f].g===tab);
+  const g=q?names.filter(f=>{const i=R[f];return f.toLowerCase().includes(q)||i.name.includes(q)||i.sub.includes(q)||SH.find(s=>s[0]===i.g)[1].toLowerCase().includes(q)||({met:'металл',non:'неметалл',acid:'кислота',base:'основание',salt:'соль',ox:'оксид'}[i.g]||'').includes(q)}):names.filter(f=>R[f].g===tab&&(!kn||kn.has(f)||f===a||f===b));
   $('grid').innerHTML=g.map(f=>{const i=R[f],on=f===a||f===b;let c=on?'on':'';if(hint&&f!==a){const r=react(a,f,true),r2=react(a,f,false);c+=r.ok||r2.ok||r.ind?' can':' off'}if(/[а-я]/.test(f))c+=' w';
     return`<button draggable="true" class="${c}" data-f="${f}" aria-pressed="${on}" style="--c:${i.col}"><b>${F(f)}</b><small>${i.name}${i.sub?', '+i.sub:''}</small></button>`}).join('')||'<p>Ничего не нашлось. Попробуй формулу латиницей или русское название.</p>';
 }
@@ -171,168 +198,196 @@ $('grid').ondragstart=e=>{const t=e.target.closest('[data-f]');if(t)e.dataTransf
 const D=$('drop');D.ondragover=e=>{e.preventDefault();D.classList.add('over')};D.ondragleave=()=>D.classList.remove('over');
 D.ondrop=e=>{e.preventDefault();D.classList.remove('over');const f=e.dataTransfer.getData('text/plain');if(f!==a&&f!==b)add(f)};
 $('tabs').onclick=e=>{const t=e.target.closest('[data-k]');if(t){tab=t.dataset.k;$('q').value='';shelf();$('t-'+tab).focus({preventScroll:true})}};
-$('q').oninput=shelf;$('hint').onchange=shelf;
+$('q').oninput=shelf;$('allr').onchange=shelf;$('hint').onchange=shelf;
 $('slots').onclick=e=>{const t=e.target.closest('[data-x]');if(t){if(t.dataset.x==='0'){a=b;b=null}else b=null;render();shelf()}};
 $('heat').onclick=()=>{heat=!heat;render(true)};
 $('clr').onclick=()=>{a=b=null;heat=false;render();shelf()};
-$('rnd').onclick=()=>{const p=YES[Math.floor(Math.random()*YES.length)];load(p[0],p[1],!react(p[0],p[1],false).ok)};
+$('rnd').onclick=()=>{const k=known(),Y=$('allr').checked?YES:YES.filter(p=>k.has(p[0])&&k.has(p[1])),p=Y[Math.floor(Math.random()*Y.length)];load(p[0],p[1],!react(p[0],p[1],false).ok)};
 $('prod').onclick=e=>{const t=e.target.closest('[data-p]');if(t){a=t.dataset.p;b=null;heat=false;tab=R[a].g;render();shelf()}};
 $('log').onclick=e=>{const t=e.target.closest('[data-i]');if(t)load(...mem.log[t.dataset.i])};
 $('qa').onclick=e=>{const t=e.target.closest('[data-a]');if(t&&!t.disabled)answer(+t.dataset.a)};
 $('toshelf').onclick=()=>$('shelf').scrollIntoView({behavior:'smooth'});
-$('count').onclick=()=>{go('lab');$('journal').scrollIntoView({behavior:'smooth'})};
 
-
-// ---------- путь ----------
-const {S,STAGES,NEXT,all}=Course,byId=Object.fromEntries(all.map(l=>[l.id,l])),done=l=>mem.course.includes(l.id),sec=l=>S[parseInt(l.id)-1],UR=['урок','урока','уроков'];
-const nextL=()=>all.find(l=>!done(l));
-const jar=(s,k,n)=>{const y=168-128*Math.max(.07,k);return`<svg viewBox="0 0 150 190" aria-hidden="true"><defs><clipPath id="j${s.n}"><path d="M20 26V158Q20 172 34 172H116Q130 172 130 158V26Z"/></clipPath></defs><path d="M20 26V158Q20 172 34 172H116Q130 172 130 158V26Z" fill="#ffffff26"/><g clip-path="url(#j${s.n})"><path d="M16 ${y}Q46 ${y-6} 75 ${y}T134 ${y}V178H16Z" fill="${s.c}"/><path d="M16 ${y}Q46 ${y-6} 75 ${y}T134 ${y}" fill="none" stroke="#ffffffc0" stroke-width="3"/>${[[46,30,5],[96,46,7],[70,62,4],[110,84,5]].map(([x,d,r])=>y+d<166?`<circle cx="${x}" cy="${y+d}" r="${r}" fill="#ffffff80"/>`:'').join('')}</g><path d="M11 18Q20 20 20 32V158Q20 172 34 172H116Q130 172 130 158V32Q130 20 139 18" fill="none" stroke="#e6f2fc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 44V148" stroke="#ffffffb0" stroke-width="5" stroke-linecap="round"/><path d="M112 70H126M118 95H126M112 120H126" stroke="#ffffffb0" stroke-width="2.5"/></svg>`};
+// ---------- главная ----------
+const {grades,SOON,all}=Course,byId=Object.fromEntries(all.map(l=>[l.id,l])),done=l=>mem.course.includes(l.id),UR=['урок','урока','уроков'];
+const G=()=>grades.find(g=>g.n===mem.gr)||grades[0],lessons=g=>g.ch.flatMap(c=>c.L);
+const nextL=()=>lessons(G()).find(l=>!done(l));
+const name=l=>l.p?`§ ${l.p}. ${F(l.t)}`:F(l.t);
+let openCh=null;
 function path(){
-  const n=nextL(),cnt=all.filter(done).length;
-  $('hook').innerHTML=n?`<p class="step">${cnt?'Дальше':'Начни отсюда'}: раздел ${sec(n).n}, «${sec(n).t}»</p><h2>${F(n.q||'Определи вещество в пробирке без подписи')}</h2><button class="go" data-l="${n.id}">${cnt?'Продолжить':'Провести первый опыт'}</button>`
-    :`<p class="step">${STAGES.length} ${plural(STAGES.length,['этап','этапа','этапов'])} пройдено</p><h2>${all.length} ${plural(all.length,UR)} позади. Теперь лаборатория твоя</h2><button class="go" data-v="lab">Открыть лабораторию</button>`;
-  $('jars').innerHTML=STAGES.map(([t,x,y])=>`<div class="stage"><p>${t}</p><div>${S.slice(x-1,y).map(s=>{const k=s.L.filter(done).length;return`<button data-s="${s.n}">${jar(s,k/s.L.length)}<b>${s.t}</b><span>${k?`${k} из ${s.L.length}`:`${s.L.length} ${plural(s.L.length,UR)}`}</span></button>`}).join('')}</div></div>`).join('');
-  $('secs').innerHTML=S.map(s=>`<section class="band sec" id="s${s.n}"><div><div><h2>${s.n}. ${s.t}</h2><p>${s.d}</p></div><ol>${s.L.map(l=>`<li><button data-l="${l.id}" class="${done(l)?'done':l===n?'now':''}">${CHECK(done(l))}<span>${F(l.t)}${done(l)?'<span class="sr">, пройден</span>':''}</span></button></li>`).join('')}</ol></div></section>`).join('');
-}
-$('next').innerHTML=NEXT.map(([t,l])=>`<div><h3>${t}</h3><ul>${l.map(([x,d])=>`<li><b>${x}</b><br>${d}</li>`).join('')}</ul></div>`).join('');
+  const g=G(),L=lessons(g),n=nextL(),cnt=L.filter(done).length,r=mem.at&&byId[mem.at[0]],go_=r&&r.gr===g.n&&!done(r)?r:n;
+  $('v-path').style.setProperty('--cc',(go_||L[0]).ch.c);
+  $('hook').innerHTML=go_?`<p class="step">${cnt||r?'Продолжаем':'Первый урок'} · ${g.n} класс</p><h2>${F(go_.t)}</h2><button class="go" data-l="${go_.id}">${r===go_&&mem.at[1]>0?'Продолжить урок':'Начать урок'}</button><div class="bar1" role="img" aria-label="Пройдено ${cnt} из ${L.length}"><i style="width:${cnt/L.length*100}%"></i></div><p class="cnt">Пройдено ${cnt} из ${L.length}</p>`
+    :`<p class="step">${g.n} класс пройден</p><h2>Все ${L.length} ${plural(L.length,UR)} позади!</h2><button class="go" data-v="lab">Открыть лабораторию</button>`;
+  $('grs').innerHTML=grades.map(x=>`<button data-gr="${x.n}" aria-pressed="${x===g}">${x.n} класс</button>`).join('');
+  if(openCh==null||openCh>=g.ch.length)openCh=Math.max(0,g.ch.indexOf((go_||L[0]).ch));
+  $('chs').innerHTML=g.ch.map((c,i)=>{const k=c.L.filter(done).length,o=i===openCh;return`<section class="band ch" style="--cc:${c.c}"><div><button class="cht" data-ch="${i}" aria-expanded="${o}"><span><b>${c.n}. ${c.t}</b><small>${c.d}</small></span><em>${k} из ${c.L.length}</em></button>${o?`<ol>${c.L.map(l=>`<li><button data-l="${l.id}" class="${done(l)?'done':l===go_?'now':''}">${CHECK(done(l))}<span>${name(l)}${done(l)?'<span class="sr">, пройден</span>':''}</span></button></li>`).join('')}</ol>`:''}</div></section>`}).join('');
+  $('soonb').hidden=!SOON.length;$('soon').innerHTML=SOON.map(([n,t])=>`<li><b>${n} класс</b> ${t.join(', ')}</li>`).join('');
+  Bk.put($('herobk'));const x=react('CuSO4','NaOH',false);Bk.show(x,'CuSO4','NaOH',false)}
 
-// ---------- урок ----------
+// ---------- урок: одна карточка на экране ----------
 const rx=(a,b,h)=>Course.own(a,b,h)||react(a,b,h);
-const STEPS=['Прогноз','Опыт','Объяснение','Проверка'];
-let L=null,st=0,top_=0,guess=null,ok_=[],A=null,B=null,H=false,who=null,M=null,X=null,res=null,miss=[],ti=0,pi=0,pickBad=false;
-const say=r=>r.ok?seeText(r):r.ind?`Цвет: ${r.cw}.`:r.say||(r.need?'Пока ничего не происходит.':'Новых веществ не появилось.');
-function open_(id){L=byId[id];st=top_=ti=pi=0;pickBad=false;guess=null;ok_=[];A=B=null;H=false;miss=[];res=null;who=L.who?newWho():null;M=L.mix?{fe:1,sand:1,salt:1,w:0,f:0,n:'Всё перемешано. С чего начнёшь?'}:null;X=L.lab?Labs[L.lab].start(L):null;lesson()}
+let L=null,ci=0,guess=null,ok_=[],A=null,B=null,H=false,fresh=false,who=null,M=null,X=null,miss=[],right=false,last='',lastP='',lastB=null,seenTerms=[];
+const say=r=>r.ok?seeText(r):r.ind?`Цвет: ${r.cw}.`:r.say||(r.need?'Пока ничего не происходит. Попробуй включить горелку.':'Новых веществ не появилось.');
 const btn=(d,t,c='')=>`<button ${d} class="${c}">${t}</button>`;
+const card=()=>L.k?L.k[ci]:null;
+const net=r=>{const n=ionic(r);return n&&!n.same?`<p class="ion"><b>Кратко, в ионах:</b> ${ionHTML(n.net[0])} → ${ionHTML(n.net[1])}</p>`:''};
+function open_(id,from0){L=byId[id];guess=null;last=lastP='';lastB=null;if(L.who?.pic==='crystal'||Labs.who.d3[L.who?.pic]||L.k?.some(c=>c.k==='mix'||Pics3D.has(picOf(c))||Labs[c.lab]?.d3))P3.load();who=L.who?newWho():null;ci=0;
+  if(!from0&&L.k&&mem.at&&mem.at[0]===id&&!done(L)&&mem.at[1]<L.k.length){ci=mem.at[1];guess=mem.at[2]??null}
+  enter()}
+function enter(){const c=card();ok_=[];A=B=null;H=false;fresh=false;miss=[];right=false;X=M=null;
+  if(L.k){if(ci<L.k.length)mem.at=[L.id,ci,guess];else{if(!done(L))mem.course.push(L.id);mem.at=null}save()}
+  if(c?.k==='lab')X=Labs[c.lab].start(c);if(c?.k==='mix')M={fe:1,sand:1,salt:1,w:0,f:0,n:'Всё перемешано. С чего начнёшь?'};lesson()}
+function step_(d){ci=Math.max(0,ci+d);enter();$('lc').focus({preventScroll:true});scrollTo(0,0)}
+const eqOn=()=>L.gr>7||L.p>=11;// до § 11 уравнений ещё не было
+const goalsUI=c=>{const n=c.g.findIndex((g,i)=>!ok_[i]);return`<ol class="goals">${c.g.map((g,i)=>`<li class="${ok_[i]?'done':i===n?'now':''}">${CHECK(ok_[i])}<span data-n="Шаг ${i+1} из ${c.g.length}.">${F(g.t)}${ok_[i]?'<span class="sr">, сделано</span>':''}</span></li>`).join('')}</ol>`};
+const allOk=()=>card().g.every((g,i)=>ok_[i]);
+// порядок ответов: у каждого вопроса свой, но всегда один и тот же
+const mixO=c=>{const h=[...c.q].reduce((s,x)=>(s*31+x.charCodeAt(0))%997,7),n=c.o.length,r=c.o.map((_,i)=>(i+h)%n);return h&8?r.reverse():r};
+const CARD={
+ ask:c=>`<h2>${F(c.q)}</h2><p class="note">Как думаешь? Ошибиться не страшно, скоро проверим.</p><div class="opts">${mixO(c).map(k=>btn(`data-g="${k}" aria-pressed="${guess===k}"`,F(c.o[k]))).join('')}</div>`,
+ say:c=>`<h2>${F(c.t)}</h2>${c.x.map(x=>`<p class="big">${F(x)}</p>`).join('')}`,
+ term(c){const[,d,s]=Terms[c.w];return`<h2>${c.w}</h2><div class="def"><h3>Определение</h3><p>${F(d)}</p></div><div class="simple"><h3>Простыми словами</h3><p>${F(s)}</p></div>`},
+ do(c){const r=A?rx(A,B,H):null,g=c.g.find(g=>hit(g)),all_=allOk();
+  return`<h2>${F(c.t)}</h2>${goalsUI(c)}<div class="out" aria-live="polite">${r?`${r.ok&&eqOn()?`<p class="eqs">${eqHTML(r)}</p>${r.cond?`<p class="note">Условия: ${F(r.cond)}</p>`:''}${c.ion?net(r):''}`:''}<p>${g?.s?F(g.s):B||r.ok||r.say?say(r):`В стакане ${sub(A).name}.`}</p>${c.ox?Labs.redoxHTML(r):''}`:`<p>${all_?'Готово!':'Нажми на вещество, и оно попадёт в стакан.'}</p>`}</div>
+  <div class="mini" role="group" aria-label="Вещества для опыта">${c.sh.map(f=>btn(`data-f="${f}" aria-pressed="${f===A||f===B}" style="--c:${sub(f).col}"`,`<i></i><span><b>${sub(f).name}</b>${f==='лучинка'?'':' '+lb(f)}</span>`)).join('')}</div>
+  <div class="ctl">${c.g.some(g=>g.h)?btn(`data-h aria-pressed="${H}"`,H?'Горелка горит':'Включить горелку'):''}${btn('data-e','Вылить всё')}</div>`},
+ lab(c){const b=Labs[c.lab];return`<h2>${F(c.t)}</h2>${goalsUI(c)}<div class="out" aria-live="polite">${b.msg(X,c)}</div><div class="lab">${b.ui(X,c)}</div>`},
+ mix(){const m=M,e=mixed();return`<h2>Раздели смесь</h2><ol class="goals">${[['fe','Железо отдельно'],['sand','Песок отдельно'],['salt','Соль отдельно']].map(([k,t])=>`<li class="mx ${m[k]===2?'done':''}">${CHECK(m[k]===2)}<span>${t}</span></li>`).join('')}</ol><div class="out" aria-live="polite"><p>${m.n}</p></div><div class="mini">${[['mag','Поднести магнит'],['wat','Налить воду'],['fil','Профильтровать'],['eva','Выпарить воду']].map(([k,t])=>btn(`data-m="${k}" ${e?'disabled':''}`,`<span><b>${t}</b></span>`)).join('')}</div><div class="ctl">${btn('data-m="new"','Перемешать заново')}</div>`},
+ quiz:c=>`<h2>${F(c.q)}</h2><div class="opts">${mixO(c).map(k=>btn(`data-c="${k}" ${miss.includes(k)||right?'disabled':''}`,F(c.o[k]),right&&k===c.a?'y':miss.includes(k)?'n':'')).join('')}</div><div class="out" aria-live="polite">${right?`<p><b>Верно!</b> ${F(c.y)}</p>`:miss.length?'<p><b>Не то.</b> Попробуй ещё раз.</p>':''}</div>`};
+const nxt=()=>{const s=lessons(grades.find(g=>g.n===L.gr));return s[s.indexOf(L)+1]};
+function endUI(){const q=L.k.find(c=>c.k==='ask'),t=L.k.filter(c=>c.k==='term').map(c=>c.w),n=nxt();
+  return`<h2>Урок пройден!</h2>${guess==null?'':`<p class="big">${guess===q.a?`Твой прогноз подтвердился: «${F(q.o[q.a])}».`:`В начале ты думал иначе: «${F(q.o[guess])}». А на деле верно «${F(q.o[q.a])}».`.replace('ты думал иначе','прогноз был другим')}</p>`}${t.length?`<h3>Новые слова</h3><div class="chips">${t.map(w=>btn(`data-w0="${w}"`,w)).join('')}</div>`:''}${endBtns(n)}`}
+const endBtns=n=>`<div class="ends">${n?btn(`data-l="${n.id}"`,'Дальше: '+F(n.t),'go'):btn('data-v="path"','На главную','go')}${n?btn('data-v="path"','На сегодня хватит','ghost'):''}</div>`;
+const ready=c=>!c||c.k==='ask'?false:c.k==='do'||c.k==='lab'?allOk():c.k==='mix'?mixed():c.k==='quiz'?right:true;
 function lesson(){
-  const s=sec(L),W=L.who,i=all.indexOf(L),nx=all[i+1];
-  $('lt').innerHTML=`<button data-v="path" class="back">Раздел ${s.n}. ${s.t}</button><h2>${F(L.t)}</h2>`;
-  const steps=L.terms?['Определение','Своими словами',L.mix||L.sh?'Опыт':'Задание','Вопрос']:STEPS;
-  $('dots').innerHTML=W?'':steps.map((t,k)=>`<li><button data-st="${k}" ${k>top_?'disabled':''} aria-current="${k===st?'step':'false'}">${t}</button></li>`).join('');$('dots').hidden=!!W;
-  const c=$('lc');let h='';
-  if(W)h=riddle();
-  else if(L.terms&&st===0)h=defUI();
-  else if(L.terms&&st===1)h=plainUI();
-  else if(st===0)h=`<p class="ask">${F(L.q)}</p><p class="note">Как думаешь? Ошибиться не страшно: опыт покажет.</p><div class="opts">${L.o.map((t,k)=>btn(`data-g="${k}" aria-pressed="${guess===k}"`,F(t))).join('')}</div>`;
-  else if(st===(L.terms?2:1))h=L.mix?mixUI():L.terms&&L.picks?pickUI():X?labUI():expUI();
-  else if(st===2)h=`<p class="verd">${guess===L.a?'Твой прогноз подтвердился.':`Прогноз был другим: «${F(L.o[guess??0])}». Опыт показал, что верно «${F(L.o[L.a])}».`}</p>${L.ex.map(x=>`<p>${F(x)}</p>`).join('')}<dl>${L.w.map(([t,d])=>`<div><dt>${F(t)}</dt><dd>${F(d)}</dd></div>`).join('')}</dl>${btn('data-n="3"','К проверке','go')}`;
-  else{const g=res===L.c.a;h=`<p class="ask">${F(L.c.q)}</p><div class="opts">${L.c.o.map((t,k)=>btn(`data-c="${k}" ${miss.includes(k)||g?'disabled':''}`,F(t),g&&k===L.c.a?'y':miss.includes(k)?'n':'')).join('')}</div><div aria-live="polite">${g?`<p class="verd">Верно. ${F(L.c.y)}</p>${fin(nx)}`:miss.length?'<p class="verd">Не то. Попробуй ещё раз.</p>':''}</div>`}
-  c.innerHTML=h;$('v-lesson').style.setProperty('--sc',s.c);pic();
-}
-const fin=nx=>`<p class="won">Урок пройден</p><div class="ctl">${nx?btn(`data-l="${nx.id}"`,'Дальше: '+F(nx.t),'go'):btn('data-v="path"','Все уроки пройдены','go')}${btn('data-v="path"','К пути')}</div>`;
-function mark(){if(!done(L)){mem.course.push(L.id);save();path()}}
-const goals=()=>{const need=L.g.findIndex((g,i)=>!ok_[i]);return`<ol class="goals">${L.g.map((g,i)=>`<li class="${ok_[i]?'done':i===need?'now':''}">${CHECK(ok_[i])}<span>${F(g.t)}${ok_[i]?'<span class="sr">, сделано</span>':''}</span></li>`).join('')}</ol>`};
-const allOk=()=>L.g.every((g,i)=>ok_[i]);
-// особый опыт из labs.js
-function defUI(){const t=L.terms[ti],last=ti===L.terms.length-1;
-  return`<article class="defcard"><p class="kicker">Запомнить</p><h3 class="term">${F(t.term)}</h3><p class="def">${F(t.def)}</p></article>${t.cap?`<p class="note">${F(t.cap)}</p>`:''}<div class="ctl">${ti?btn('data-ti="-1"','Предыдущее слово'):''}${btn(last?'data-n="1"':'data-ti="1"',last?'Своими словами':'Следующее слово','go')}</div>`}
-function plainUI(){return L.terms.map(t=>`<p class="plain">${F(t.plain)}</p><div class="stripdef"><b>${F(t.term)}.</b><span>${F(t.def)}</span></div>`).join('')+btn('data-n="2"',L.mix||L.sh?'К опыту':'К заданию','go')}
-function pickUI(){if(pi>=L.picks.length)return`<p class="verd">Верно.</p>${btn('data-n="3"','К вопросу','go')}`;
-  const p=L.picks[pi];return`<p class="ask">${F(p.q)}</p><div class="opts">${p.o.map((t,k)=>btn(`data-pk="${k}"`,F(t))).join('')}</div>${pickBad?'<p class="verd">Не то. Посмотри на определение и картинку ещё раз.</p>':''}`}
-function labUI(){const b=Labs[L.lab];return`${goals()}<div class="lab">${b.ui(X,L)}</div><div class="out" aria-live="polite">${b.msg(X,L)}${allOk()?btn('data-n="2"','Что это значит?','go'):''}</div>`}
-function labDo(x){const b=Labs[L.lab];b.act(X,x,L);L.g.forEach((g,i)=>{if(b.ok(X,g,L))ok_[i]=true});if(allOk())top_=Math.max(top_,2);keep(`[data-x="${x}"]`)}
-function expUI(){
-  const r=A?rx(A,B,H):null,all_=allOk();
-  return`${goals()}
-  <div class="mini" role="group" aria-label="Вещества для опыта">${L.sh.map(f=>btn(`data-f="${f}" aria-pressed="${f===A||f===B}" style="--c:${sub(f).col}"`,`<i></i><span><b>${F(f)}</b> ${f==='лучинка'?sub(f).name:sub(f).name}</span>`)).join('')}</div>
-  <div class="ctl">${btn(`data-h aria-pressed="${H}"`,H?'Горелка включена':'Включить горелку')}${btn('data-e','Вылить')}</div>
-  <div class="out" aria-live="polite">${r?`<p class="eqs">${r.ok?eqHTML(r):[A,B].filter(Boolean).map(F).join(' + ')}</p><p>${B||r.ok||r.say?say(r):`${sub(A).name[0].toUpperCase()+sub(A).name.slice(1)}.`}</p>${L.ox?Labs.redoxHTML(r):''}`:'<p>Стакан пуст. Выбери вещество.</p>'}${all_?btn(`data-n="${L.terms?3:2}"`,L.terms?'К вопросу':'Что это значит?','go'):''}</div>`}
-function check(){if(!A)return;const r=rx(A,B,H),x=[A,B].filter(Boolean).sort().join('|');
-  L.g.forEach((g,i)=>{if((g.h==null||!!g.h===H)&&g.p.some(p=>p.filter(Boolean).sort().join('|')===x))ok_[i]=true});
-  if(r.ok&&!EX[A]&&!EX[B])record(r,A,B,H);if(allOk())top_=Math.max(top_,2)}
-// смесь: железо, песок, соль
-function mixUI(){const m=M,e=m.fe===2&&m.sand===2&&m.salt===2;
-  return`<ol class="goals">${[['fe','Железо отдельно'],['sand','Песок отдельно'],['salt','Соль отдельно']].map(([k,t])=>`<li class="${m[k]===2?'done':''}">${CHECK(m[k]===2)}<span>${t}</span></li>`).join('')}</ol><div class="mini">${[['mag','Поднести магнит'],['wat','Налить воду'],['fil','Профильтровать'],['eva','Выпарить воду']].map(([k,t])=>btn(`data-m="${k}" ${e?'disabled':''}`,`<span><b>${t}</b></span>`)).join('')}</div><div class="ctl">${btn('data-m="new"','Перемешать заново')}</div><div class="out" aria-live="polite"><p>${m.n}</p>${e?btn(`data-n="${L.terms?3:2}"`,L.terms?'К вопросу':'Что это значит?','go'):''}</div>`}
+  const c=card(),W=L.who,n=L.k?.length||1;
+  $('v-lesson').style.setProperty('--cc',L.ch.c);
+  $('lt').textContent=`${L.gr} класс · ${L.ch.t}`;
+  $('prog').innerHTML=W?'':L.k.map((_,i)=>`<i class="${i<ci?'on':i===ci?'cur':''}"></i>`).join('');$('prog').setAttribute('aria-label',W?'Загадка':`Карточка ${Math.min(ci+1,n)} из ${n}`);
+  $('lc').innerHTML=W?riddle():c?CARD[c.k](c):endUI();$('lc').dataset.k=W?'who':c?c.k:'end';
+  const bar=W||!c;$('foot').hidden=bar;$('bk').hidden=ci===0;
+  const ne=$('nx');ne.hidden=c?.k==='ask';ne.disabled=!bar&&!ready(c);ne.textContent=c?.k==='quiz'&&ci===n-1?'Завершить урок':'Дальше';
+  pic()}
+// ----- опыт -----
+const same=p=>p.filter(Boolean).sort().join('|')===[A,B].filter(Boolean).sort().join('|');
+const hit=g=>!!A&&(g.h==null||!!g.h===H)&&g.p.some(same);
+function check(){if(!A)return;const c=card(),r=rx(A,B,H);c.g.forEach((g,i)=>{if(hit(g)){if(!ok_[i])fresh=true;ok_[i]=true}});if(r.ok&&!EX[A]&&!EX[B])record(r,A,B,H)}
+function tap(f){const g=card().g.find((g,i)=>!ok_[i]);
+  if(fresh&&!(g&&g.p.some(p=>p.includes(f)&&[A,B].filter(Boolean).every(x=>p.includes(x))))){A=B=null;if(g&&!g.h)H=false}fresh=false;
+  if(f===A){A=B;B=null}else if(f===B)B=null;else if(!A)A=f;else if(!B)B=f;else{A=f;B=null}check()}
+function labDo(x){const c=card(),b=Labs[c.lab];b.act(X,x,c);c.g.forEach((g,i)=>{if(b.ok(X,g,c))ok_[i]=true});keep(`[data-x="${x}"]`)}
+// ----- смесь: железо, песок, соль -----
+const mixed=()=>M.fe===2&&M.sand===2&&M.salt===2;
 function mix(k){const m=M;
   if(k==='new'){M={fe:1,sand:1,salt:1,w:0,f:0,n:'Всё снова перемешано.'}}
   else if(k==='mag'){if(m.fe===2)m.n='Железа в стакане больше нет.';else{m.fe=2;m.n=m.w?'Магнит вытянул железо и из воды.':'Опилки прыгнули на магнит. Песок и соль остались.'}}
   else if(k==='wat'){if(m.w)m.n='Вода уже в стакане.';else if(m.salt===2)m.n='Соль уже получена, вода не нужна.';else{m.w=1;m.n='Соль растворилась, её не видно.'+(m.sand===1?' Песок лёг на дно.':'')}}
   else if(k==='fil'){if(!m.w)m.n='Сухую смесь фильтр не разделит: всё останется на бумаге.';else if(m.sand===2)m.n='В воде уже нет песка.';else if(m.fe===1)m.n='На фильтре остались бы и песок, и железо. Сначала убери железо.';else{m.sand=2;m.n='Песок остался на бумаге, солёная вода прошла насквозь.'}}
-  else if(k==='eva'){if(!m.w)m.n='Воды здесь нет, выпаривать нечего.';else if(m.sand===1||m.fe===1){m.w=0;m.n='Вода ушла, но соль снова перемешана с остальным. Сначала профильтруй.'}else{m.salt=2;m.w=0;m.n='Вода испарилась, на дне белая соль. Смесь разделена.'}}
-  if(M.fe===2&&M.sand===2&&M.salt===2){ok_=[true];top_=Math.max(top_,2)}lesson()}
+  else if(k==='eva'){if(!m.w)m.n='Воды здесь нет, выпаривать нечего.';else if(m.sand===1||m.fe===1){m.w=0;m.n='Вода ушла, но соль снова перемешана с остальным. Налей воду ещё раз и сначала профильтруй.'}else{m.salt=2;m.w=0;m.n='Вода испарилась, на дне белая соль. Смесь разделена.'}}
+  lesson()}
 function mixPic(el){const m=M,g=(n,c,y0,h,k,s)=>[...Array(n)].map((_,i)=>`<circle cx="${102+rnd(i,k)*156}" cy="${y0-rnd(i,k+3)*h}" r="${s+rnd(i,k+6)*1.6}" fill="${c}"/>`).join('');
   paint(el,{ok:false},null,null,false,{liq:'#cfe8f7',sed:[],gas:null,bub:false,wet:!!m.w});
   const dry=!m.w,inn=`<g clip-path="url(#in-${el.id})">${m.sand===1?`<path d="M88 ${dry?258:268}Q140 ${dry?236:256} 180 ${dry?240:258}T272 ${dry?260:268}V296H88Z" fill="#dcc283"/>`+g(70,'#b99a55',288,38,11,1.4):''}${m.salt===1&&dry?g(90,'#fff',288,m.sand===1?42:16,21,2):''}${m.salt===2?'<path d="M92 294Q140 272 180 274T268 294Z" fill="#fff" stroke="#9fb3c4"/>':''}${m.fe===1?g(80,'#34383e',288,m.sand===1?44:20,31,1.9):''}</g>`;
-  const pile=(x,c,t)=>`<g><ellipse cx="${x}" cy="352" rx="46" ry="9" fill="#ffffff40" stroke="#ffffff" stroke-width="2"/><path d="M${x-30} 350Q${x-10} 328 ${x} 328T${x+30} 350Z" fill="${c}"/><text x="${x}" y="322" text-anchor="middle" font-size="14" font-weight="600" fill="#fff">${t}</text></g>`;
+  const pile=(x,c,t)=>`<g><ellipse cx="${x}" cy="352" rx="46" ry="9" fill="#fff" stroke="#b9cbe0" stroke-width="2"/><path d="M${x-30} 350Q${x-10} 328 ${x} 328T${x+30} 350Z" fill="${c}"/><text x="${x}" y="322" text-anchor="middle" font-size="15" font-weight="800" fill="#14213a">${t}</text></g>`;
   el.setAttribute('viewBox','0 30 360 340');el.innerHTML+=inn+(m.fe===2?pile(62,'#34383e','железо'):'')+(m.sand===2?pile(298,'#dcc283','песок'):'')}
-// загадка: вещество без подписи
+// ----- загадка -----
 function newWho(){const o=L.who.o;let u;do u=o[Math.floor(Math.random()*o.length)];while(who&&o.length>1&&u===who.u);return{u,log:[],t:null,out:[],win:false}}
-const tool=(W,t)=>W.tools?.[t];
-const hotT=(W,t)=>Array.isArray(W.h)?W.h.includes(t):!!W.h;
+const tool=(W,t)=>W.tools?.[t],hotT=(W,t)=>Array.isArray(W.h)?W.h.includes(t):!!W.h;
 function riddle(){const W=L.who,w=who;
-  return`<p class="ask">${W.ask||`В стакане ${W.it}. Что это?`}</p><p class="note">${W.tools?'Проведи проверку':'Добавь проверочное вещество'}, посмотри на результат и назови разгадку.</p><h3>Проверить</h3><div class="mini">${W.te.map(t=>btn(`data-t="${t}" aria-pressed="${w.t===t}" ${tool(W,t)?'':`style="--c:${sub(t).col}"`}`,tool(W,t)?`<span><b>${tool(W,t)[0]}</b> ${tool(W,t)[1]}</span>`:`<i></i><span><b>${F(t)}</b> ${sub(t).name}${hotT(W,t)?', с нагревом':''}</span>`)).join('')}</div>
-  <div class="out" aria-live="polite">${w.log.length?`<ul class="obs">${w.log.map(t=>`<li>${tool(W,t)?'':`<b>${F(t)}:</b> `}${F(W.obs[w.u+'|'+t])}</li>`).join('')}</ul>`:'<p>Записей пока нет.</p>'}</div>
-  <h3>Это…</h3><div class="opts row">${W.o.map(f=>btn(`data-w="${f}" ${w.win||w.out.includes(f)?'disabled':''}`,W.tools&&sub(f)?`${sub(f).name} ${F(f)}`:F(f),w.win&&f===w.u?'y':w.out.includes(f)?'n':'')).join('')}</div><div aria-live="polite">${w.win?`<p class="verd">Верно, это ${F(w.u)}. ${F(W.y)}</p>${fin(all[all.indexOf(L)+1])}<div class="ctl">${btn('data-again','Загадать ещё раз')}</div>`:w.out.length?`<p class="verd">${w.log.length?'Не сходится с наблюдениями. Посмотри на них ещё раз.':'Не угадал. Сначала проведи проверку.'}</p>`:''}</div>`}
-const NOTE=new Set(['formula','valence','eq']);
-let still=null,stillP=null,wantScene=null;
-function showStill(scene){wantScene=scene;const host=$('lglass');host.classList.add('still');
-  if(still){still.set(scene);return}
-  if(stillP||typeof Still3D==='undefined')return;
-  stillP=Still3D.create(host,{reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,onFail(){still=null;host.classList.remove('still')}}).then(s=>{still=s;if(wantScene)s.set(wantScene)}).catch(()=>{host.classList.remove('still')})}
-function hideStill(){wantScene=null;$('lglass').classList.remove('still');if(still)still.stop()}
-function holdBeaker(yes){if(!les3)return;if(yes)les3.pause();else les3.resume()}
-function pic(){const el=$('lsvg'),box=$('lglass'),plate=$('lplate'),own=X?Labs[L.lab].pic(X,L):L.who?.pic?Labs.who[L.who.pic](who.u,who.log,who.t,who.win):null;
-  const term=L.terms&&(st<2||st===2&&L.picks||st>2&&!L.sh&&!L.mix)?L.terms[Math.min(ti,L.terms.length-1)]:null,notation=term&&NOTE.has(term.scene);
-  box.classList.toggle('plateon',!!notation);box.classList.toggle('still',!!(term&&!notation));
-  if(notation||term)box.classList.remove('flat');
-  if(notation){plate.hidden=false;plate.classList.toggle('long',(term.plate||'').length>8);plate.innerHTML=`<em>${F(term.plate||'').replaceAll('\n','<br>')}</em>`;hideStill();holdBeaker(true);el.innerHTML='';return}
-  plate.hidden=true;if(term){showStill(term.scene);holdBeaker(true);return}hideStill();
-  const flat=!!(own||who||M);box.classList.toggle('flat',flat);glassBox(box,!!les3);
-  el.classList.toggle('big',!!own);
-  if(own){el.setAttribute('viewBox','0 0 360 340');el.innerHTML=own}
-  else if(who&&!sub(who.u)){box.classList.add('plateon');plate.classList.remove('long');plate.hidden=false;plate.innerHTML='<em>?</em>';el.innerHTML=''}
-  else if(who){const W=L.who,t=who.t,u=who.u,liq=sub(u).st==='aq'||sub(u).st==='l',hid=W.it.includes('тёмный')?'#34363a':'#8d97a3',r=t?rx(u,t,hotT(W,t)):{ok:false};
-    if(!t)paint(el,r,null,null,false,{liq:'#cfe8f7',sed:liq?[]:[hid],gas:null,bub:false,wet:liq});
+  return`<p class="step">Загадка</p><h2>${W.ask||`В стакане ${W.it}. Что это?`}</h2><h3>1. Проверь</h3><div class="mini">${W.te.map(t=>btn(`data-t="${t}" aria-pressed="${w.t===t}" ${tool(W,t)?'':`style="--c:${sub(t).col}"`}`,tool(W,t)?`<span><b>${tool(W,t)[0]}</b> ${F(tool(W,t)[1])}</span>`:`<i></i><span><b>${sub(t).name}</b> ${lb(t)}${hotT(W,t)?', с нагревом':''}</span>`)).join('')}</div>
+  <div class="out" aria-live="polite">${w.log.length?`<ul class="obs">${w.log.map(t=>`<li>${tool(W,t)?'':`<b>${lb(t)||sub(t).name}:</b> `}${F(W.obs[w.u+'|'+t])}</li>`).join('')}</ul>`:'<p>Здесь появятся твои наблюдения.</p>'}</div>
+  <h3>2. Назови</h3><div class="opts row">${W.o.map(f=>btn(`data-w="${f}" ${w.win||w.out.includes(f)?'disabled':''}`,`${cap(sub(f).name)} ${lb(f)}`,w.win&&f===w.u?'y':w.out.includes(f)?'n':'')).join('')}</div><div aria-live="polite">${w.win?`<p class="big"><b>Верно, это ${sub(w.u).name}!</b> ${F(W.y)}</p>${endBtns(nxt())}${btn('data-again','Загадать ещё раз','ghost')}`:w.out.length?`<p class="big">${w.log.length?'Не сходится с наблюдениями. Посмотри на них ещё раз.':'Не угадал. Сначала проведи проверку.'.replace('Не угадал','Пока мимо')}</p>`:''}</div>`}
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+// ----- рисунок урока -----
+const picOf=c=>c.pic||c.k==='term'&&Terms[c.w][3];
+function flat(svg,box='0 0 360 340'){const el=$('lsvg');P3.hide();$('lbk').hidden=true;el.style.display='';el.setAttribute('viewBox',box);if(svg!=null)el.innerHTML=svg;return el}
+// рисунок по имени: плоский сразу, объёмный поверх него, если он есть
+function art(s,svg=Pics.draw(s)){lastP=s;lastB=null;last=svg;if(P3.on(s))return;flat(svg);P3.show(s)}
+function pic(){const c=card();
+  if(who){const W=L.who;if(W.pic){const v=Labs.who[W.pic](who.u,who.log,who.t,who.win),z=W.pic==='crystal'?`jar:${who.u}:${who.t||''}:${who.win?1:''}`:Labs.who.d3[W.pic]?.(who.u,who.log,who.t,who.win);return z&&Pics3D.has(z)?art(z,v):flat(v)}
+    const el=flat(null),t=who.t,u=who.u,liq=sub(u).st==='aq'||sub(u).st==='l',gas=sub(u).st==='g',hid=W.it.includes('тёмный')?'#34363a':'#8d97a3',r=t?rx(u,t,hotT(W,t)):{ok:false};
+    if(!t)paint(el,r,null,null,false,{liq:'#cfe8f7',sed:liq||gas?[]:[hid],gas:gas?'#dbeaf3':null,bub:false,wet:liq});
     else{const s=scene(r,u,t);if(!r.ok&&!liq)s.sed=s.sed.map(c=>c===sub(u).col?hid:c);paint(el,r,u,t,hotT(W,t),s)}
-    if(!who.win)el.innerHTML+=`<g><rect x="118" y="196" width="66" height="54" rx="6" fill="#fff" stroke="#0b3f86" stroke-width="2"/><text x="151" y="236" text-anchor="middle" font-size="36" font-weight="800" fill="#0b3f86">?</text></g>`}
-  else if(M)mixPic(el);
-  else if(st===0||!A){const x=sub(L.sh[0]);paint(el,{ok:false},null,null,false,st===0?{liq:x.col,sed:x.st==='s'?[x.col]:[],gas:x.st==='g'?x.col:null,bub:false,wet:x.st!=='s'&&x.st!=='g'}:{sed:[],wet:false})}
-  else paint(el,rx(A,B,H),A,B,H);
-  if(!flat){holdBeaker(false);if(st===0)push3(les3,{ok:false},L.sh[0],null,false);else if(!A)push3(les3,{ok:false},null,null,false);else push3(les3,rx(A,B,H),A,B,H)}
-  else holdBeaker(true)}
+    if(!who.win)el.innerHTML+=`<g><rect x="118" y="196" width="66" height="54" rx="6" fill="#fff" stroke="#0b3f86" stroke-width="2"/><text x="151" y="236" text-anchor="middle" font-size="36" font-weight="800" fill="#0b3f86">?</text></g>`;return}
+  if(!c)return flat(Pics.draw('star'));
+  if(c.k==='do'){lastB=[A?rx(A,B,H):null,A,B,H];return beak()}
+  if(X){const b=Labs[c.lab],v=b.pic(X,c),z=b.d3?.(X,c);if(z&&Pics3D.has(z))return art(z,v);lastP='';lastB=null;return flat(last=v)}
+  if(M){const e=$('lsvg');flat(null);mixPic(e);return P3.show(`sep:${M.fe},${M.sand},${M.salt},${M.w}`)}
+  const s=picOf(c);if(s)return art(s);
+  if(lastB)return beak();
+  if(!last){const p=L.k.find(x=>x.k==='lab');last=p?Labs[p.lab].pic(Labs[p.lab].start(p),p):''}
+  if(last)return lastP?art(lastP,last):flat(last);
+  const d=L.k.find(x=>x.k==='do');if(d){const[a,b]=d.g[0].p[0];lastB=[null,null,null,false];const n=rx(a,null,false);lastB=[n,a,null,false];return beak()}
+  const q=L.k.slice(0,ci).reverse().find(picOf);if(q)art(picOf(q))}// урок открыт с середины: берём рисунок одной из прошлых карточек
+function beak(){P3.hide();$('lsvg').style.display='none';$('lbk').hidden=false;Bk.put($('lbk'));Bk.show(...lastB)}
 $('v-lesson').onclick=e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
-  if('ti'in d){ti=Math.max(0,Math.min(L.terms.length-1,ti+Number(d.ti)));lesson();focusL()}
-  else if('pk'in d){if(+d.pk===L.picks[pi].a){pickBad=false;pi++;if(pi>=L.picks.length)top_=Math.max(top_,3)}else pickBad=true;lesson();focusL()}
-  else if('g'in d){guess=+d.g;top_=Math.max(top_,1);st=1;lesson();focusL()}
-  else if('st'in d){st=+d.st;lesson()}
-  else if('n'in d){st=+d.n;top_=Math.max(top_,st);lesson();focusL()}
-  else if('f'in d){const f=d.f;if(f===A){A=B;B=null}else if(f===B)B=null;else if(!A)A=f;else if(!B)B=f;else{A=f;B=null}check();keep(`[data-f="${f}"]`)}
-  else if('h'in d){H=!H;check();keep('[data-h]')}
-  else if('e'in d){A=B=null;H=false;keep('[data-e]')}
+  if('g'in d){guess=+d.g;step_(1)}
+  else if(t.id==='nx')step_(1);else if(t.id==='bk')step_(-1);
+  else if('f'in d){tap(d.f);keep(`[data-f="${d.f}"]`)}
+  else if('h'in d){H=!H;fresh=false;check();keep('[data-h]')}
+  else if('e'in d){A=B=null;H=false;fresh=false;keep('[data-e]')}
   else if('x'in d)labDo(d.x);
-  else if('m'in d){mix(d.m);const x=$('lc').querySelector(`[data-m="${d.m}"]`);x&&x.focus({preventScroll:true})}
-  else if('c'in d){const k=+d.c;if(k===L.c.a){res=k;mark()}else miss.push(k);lesson();if(res!=null)$('lc').querySelector('.go')?.focus({preventScroll:true})}
+  else if('m'in d){mix(d.m);$('lc').querySelector(`[data-m="${d.m}"]`)?.focus({preventScroll:true})}
+  else if('c'in d){const k=+d.c;if(k===card().a)right=true;else miss.push(k);lesson();if(right)$('nx').focus({preventScroll:true})}
   else if('t'in d){who.t=d.t;if(!who.log.includes(d.t))who.log.push(d.t);keep(`[data-t="${d.t}"]`)}
-  else if('w'in d){if(d.w===who.u){who.win=true;mark()}else who.out.push(d.w);lesson()}
-  else if('again'in d){who=newWho();lesson();focusL()}};
+  else if('w'in d){if(d.w===who.u){who.win=true;if(!done(L)){mem.course.push(L.id);save()}}else who.out.push(d.w);lesson()}
+  else if('w0'in d){go('ref');word(d.w0)}
+  else if('again'in d){who=newWho();lesson();scrollTo(0,0)}};
 const keep=q=>{lesson();$('lc').querySelector(q)?.focus({preventScroll:true})};
-const focusL=()=>{const x=$('lc');x.focus({preventScroll:true});if($('v-lesson').getBoundingClientRect().top<-60)$('v-lesson').scrollIntoView()};
+
+// ---------- словарь ----------
+function dict(){const q=$('dq').value.trim().toLowerCase(),n=Object.keys(Terms).filter(w=>!q||w.toLowerCase().includes(q)).sort((a,b)=>a.localeCompare(b,'ru'));
+  $('dl').innerHTML=n.map(w=>{const[g,d,s,p]=Terms[w];return`<details data-d="${w}" ${q&&n.length<4?'open':''}><summary><b>${w}</b><small>${g} класс</small></summary><div class="dd"><div><h3>Определение</h3><p>${F(d)}</p><h3>Простыми словами</h3><p class="big">${F(s)}</p></div>${p?`<svg viewBox="0 0 360 340" role="img" aria-label="Рисунок: ${w}">${Pics.draw(p)}</svg>`:''}</div></details>`}).join('')||'<p>Такого слова нет. Попробуй короче, например «кисл».</p>'}
+function word(w){$('dq').value='';dict();const e=[...$('dl').children].find(x=>x.dataset.d===w);if(e){e.open=true;e.scrollIntoView({block:'start'})}}
+$('dq').oninput=dict;
+
+// ---------- приветствие: один раз ----------
+function hello(on){$('v-hi').hidden=!on;document.body.classList.toggle('lock',on);if(on)$('hi1').focus({preventScroll:true})}
+function helloOff(gr){mem.hi=1;if(gr)mem.gr=gr;save();hello(false);if(view==='path'){openCh=null;path()}}
+$('v-hi').onclick=e=>{const t=e.target.closest('button');if(!t)return;helloOff(+t.dataset.hg||0);if(t.dataset.hg&&t.dataset.go){const n=nextL();if(n)go('l-'+n.id)}};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('v-hi').hidden)helloOff(0)});
+$('again').onclick=()=>{scrollTo(0,0);hello(true)};
+// ----- написать автору -----
+// MAIL.url: адрес службы отправки писем (например, после переезда на GitHub Pages). Пока пусто — открываем почту человека с готовым письмом.
+const MAIL={to:'tamarushka777@gmail.com',url:''};
+{const d=$('wd'),f=$('wf'),m=$('wm'),st=$('ws'),fb=$('wfb'),go_=$('wgo');let txt='';
+ const say=(t,c='')=>{st.textContent=t;st.className=c};
+ const letter=()=>{const n=$('wn').value.trim(),e=$('we').value.trim(),w=location.hash.slice(1)||'главная';return m.value.trim()+'\n\n— '+(n||'без имени')+', почта для ответа: '+e+'\nСтраница: '+w};
+ $('wr').onclick=()=>{say('');fb.hidden=true;go_.disabled=false;d.showModal?d.showModal():d.setAttribute('open','');m.focus()};
+ $('wx').onclick=()=>d.close?d.close():d.removeAttribute('open');
+ d.addEventListener('click',e=>{if(e.target===d)d.close()});
+ f.onsubmit=async e=>{e.preventDefault();if(!m.value.trim()){say('Напишите сообщение','bad');m.focus();return}
+  const we=$('we');if(!we.value.trim()){say('Введите почту, чтобы автор мог ответить','bad');we.focus();return}if(!we.checkValidity()){say('Проверьте почту: похоже, в ней ошибка','bad');we.focus();return}
+  txt=letter();
+  if(MAIL.url){go_.disabled=true;say('Отправляю…');try{const r=await fetch(MAIL.url,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({message:txt,name:$('wn').value.trim(),email:$('we').value.trim(),_subject:'Химлаборатория: сообщение'})});if(!r.ok)throw 0;say('Спасибо! Письмо отправлено.','ok');m.value='';return}catch{go_.disabled=false;say('Не получилось отправить. Можно отправить через свою почту:','bad')}}
+  const a=document.createElement('a');a.href='mailto:'+MAIL.to+'?subject='+encodeURIComponent('Химлаборатория: сообщение')+'&body='+encodeURIComponent(txt);a.target='_blank';a.rel='noopener';document.body.append(a);try{a.click()}catch{}a.remove();
+  if(!MAIL.url)say('Открываю почту с готовым письмом. Осталось нажать «Отправить» в почте.','ok');fb.hidden=false};
+ $('wcp').onclick=()=>{const b=$('wcp'),ok=()=>{b.textContent='Письмо скопировано';setTimeout(()=>b.textContent='Скопировать письмо',3000)},
+  old=()=>{const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');t.style.cssText='position:fixed;opacity:0';f.append(t);t.select();let r=false;try{r=document.execCommand('copy')}catch{}t.remove();r?ok():(b.textContent='Не вышло, выделите текст сообщения')};
+  try{navigator.clipboard.writeText(txt).then(ok,old)}catch{old()}}}
+
+
+// ---------- светлый и тёмный вид ----------
+function look(){const d=mem.look==='dark',t=d?'Светлый вид':'Тёмный вид',h=document.documentElement;if(d)h.dataset.look='dark';else delete h.dataset.look;
+  document.querySelectorAll('button[data-look]').forEach(b=>{b.setAttribute('aria-label','Включить '+t.toLowerCase());b.title=t;const s=b.querySelector('span');if(s)s.textContent=t})}
+document.querySelectorAll('button[data-look]').forEach(b=>b.onclick=()=>{mem.look=mem.look==='dark'?'light':'dark';save();look();P3.stage?.tint();Bk.stage?.tint?.()});look();
 
 // ---------- экраны ----------
 let view='path';
 function show(v){
   const id=v.startsWith('l-')?v.slice(2):null;if(id&&!byId[id])v='path';else if(!id&&!['path','lab','ref'].includes(v))v='path';
-  document.body.classList.toggle('inlab',v==='lab');view=v;for(const k of['path','lab','ref','lesson'])$('v-'+k).hidden=k!==(v.startsWith('l-')?'lesson':v);
-  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===(v.startsWith('l-')?'path':v)?'page':'false'));
-  if(v.startsWith('l-'))open_(v.slice(2));else if(v==='path')path();else if(v==='lab')render();
+  const les=v.startsWith('l-');document.body.dataset.v=les?'les':v;view=v;for(const k of['path','lab','ref','lesson'])$('v-'+k).hidden=k!==(les?'lesson':v);
+  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===(les?'path':v)?'page':'false'));
+  if(les){const l=byId[v.slice(2)];if(mem.gr!==l.gr){mem.gr=l.gr;openCh=null;save()}open_(l.id)}else if(v==='path'){openCh=null;path()}else if(v==='lab'){Bk.put($('drop3'));shelf();render()}else{Bk.put(null);dict()}
 }
 function go(v){if('#'+v!==location.hash){history.pushState(null,'','#'+v)}show(v);scrollTo(0,0)}
-addEventListener('hashchange',()=>{const v=location.hash.slice(1)||'path';if(v!==view)show(v)});addEventListener('popstate',()=>{const v=location.hash.slice(1)||'path';if(v!==view)show(v)});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-v],[data-l],[data-s]');if(!t)return;if(t.dataset.v)go(t.dataset.v);else if(t.dataset.l)go('l-'+t.dataset.l);else $('s'+t.dataset.s)?.scrollIntoView({behavior:'smooth'})});
-document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const s=t.closest('#lglass')?les3:lab3;if(!s)return;if(t.dataset.act==='replay')s.replay();else s.stir()});
-
-// ---------- 3D-стакан ----------
-const chem3={R:{...R,...EX},info};
-let lab3=null,les3=null,booted=false;
-function glassBox(host,on){host.classList.toggle('live',on);const svg=host.querySelector('svg'),c=host.querySelector('canvas'),show=on&&!host.classList.contains('flat');
-  if(svg)svg.toggleAttribute('aria-hidden',show);if(c){c.toggleAttribute('aria-hidden',!show);c.tabIndex=show?0:-1}}
-function push3(s,r,x,y,h){if(!s)return;try{s.set(x?r||{ok:false}:{ok:false},x||null,y||null,!!h)}catch(err){console.error(err);try{s.destroy()}catch(e){}if(s===lab3){lab3=null;$('glass').classList.remove('live')}else{les3=null;$('lglass').classList.remove('live')}}}
-function boot3(){if(booted||typeof Stage3D==='undefined')return;booted=true;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const open=(host,slot,after)=>{Stage3D.create(host,{chem:chem3,reduce,onFail(){slot(null);host.classList.remove('live');glassBox(host,false)}}).then(s=>{slot(s);host.classList.add('live');glassBox(host,true);after(s)}).catch(e=>{console.error(e);host.classList.remove('live')})};
-  open($('glass'),s=>{lab3=s},s=>{push3(s,a?react(a,b,heat):{ok:false},a,b,heat)});
-  open($('lglass'),s=>{les3=s},()=>{if(view.startsWith('l-'))pic()})}
+const nav_=()=>{const v=location.hash.slice(1)||'path';if(v!==view)show(v)};addEventListener('hashchange',nav_);addEventListener('popstate',nav_);
+document.addEventListener('click',e=>{const t=e.target.closest('[data-v],[data-l],[data-gr],[data-ch]');if(!t||t===document.body)return;const d=t.dataset;
+  if(d.l)go('l-'+d.l);else if(d.gr){mem.gr=+d.gr;save();openCh=null;path()}else if(d.ch){openCh=openCh===+d.ch?-1:+d.ch;path();document.querySelector(`[data-ch="${d.ch}"]`)?.focus({preventScroll:true})}else if(d.v)go(d.v)});
 
 function start(s){if(s&&'a'in s){a=R[s.a]?s.a:null;b=R[s.b]?s.b:null;heat=!!s.heat;tab=s.tab||tab}
-  tasks();log();shelf();ask();hl();show(location.hash.slice(1)||s?.view||'path');boot3()}
+  tasks();log();shelf();ask();hl();const h=location.hash.slice(1);show(h||s?.view||'path');if(!mem.hi&&!h)hello(true)}
 const Ho=window.claude?.hot;Ho?.snapshot?.(()=>({a,b,heat,tab,view}));
 Ho?.ready?Ho.ready(start):start(Ho?.data??{});
 }

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Три стиля химлаборатории</title>
+<meta name="claude:search" content="Три образца оформления школьного курса химии на одних и тех же экранах: главная, урок, опыт и загадка. Плакат с густым цветом, объёмная игрушка из глянцевого пластика и комикс с котом-лаборантом. Стили и экраны переключаются кнопками наверху.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&family=Dela+Gothic+One&family=Golos+Text:wght@500;600;700&family=Nunito:wght@700;800;900;1000&family=Rubik:ital,wght@0,700;0,900;1,900&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}html,body{margin:0}body{overflow-x:clip;background:#fff;color:#101a3c}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px}
+button:focus-visible{outline:4px solid #101a3c;outline-offset:3px}sub{font-size:.68em;line-height:0}
+#bar{position:relative;z-index:5;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;padding:6px 20px;background:#fff;font:700 15px "Golos Text",system-ui,sans-serif}
+#bar div{display:flex;gap:4px}#bar button{padding:0 14px;border-radius:10px}#bar button[aria-pressed=true]{background:#101a3c;color:#fff}
+#s{position:relative;min-height:calc(100dvh - 56px);overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);background:var(--f);color:var(--t)}
+#art{grid-area:1/2;position:relative;min-height:0}#art svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#ui{grid-area:1/1;position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:22px;padding:32px 24px 32px clamp(24px,6vw,96px)}
+h1,p{margin:0}.row{display:flex;flex-wrap:wrap;gap:12px}.eb{font-weight:700}.prog{display:flex;gap:6px;width:min(100%,360px)}.prog i{flex:1;height:10px;border-radius:9px;background:currentColor;opacity:.25}.prog i.on{opacity:1}
+#ui [data-k=g]{padding-inline:13px!important}.row:has([data-k=g]){gap:8px}.say{min-height:3.1em;width:min(100%,520px)}.txt{display:grid;gap:14px;max-width:500px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media(max-width:760px){#bar{padding:6px 10px;font-size:14px}#bar div{width:100%}#bar button{flex:1 1 auto;padding:0 6px}#s{grid-template:minmax(300px,42dvh) auto/minmax(0,1fr);min-height:calc(100dvh - 104px)}#art{grid-area:1/1}#ui{grid-area:2/1;justify-content:flex-start;gap:16px;padding:14px 18px 26px}}
+
+/* 1. плакат */
+[data-s=a]{font:600 clamp(18px,1.5vw,22px)/1.4 "Golos Text",system-ui,sans-serif}
+[data-s=a] h1{font:400 clamp(38px,5.6vw,92px)/1.02 "Dela Gothic One",Impact,sans-serif;letter-spacing:-.01em;text-wrap:balance}
+[data-s=a][data-v=opyt] h1,[data-s=a][data-v=zagadka] h1{font-size:clamp(32px,3.9vw,62px)}
+[data-s=a] #ui button{border-radius:16px;padding:12px 20px;background:var(--b);color:var(--bt);font-weight:700;text-align:left;transition:transform .15s}
+[data-s=a] #ui button:hover{transform:translateY(-3px)}[data-s=a] #ui button.main{background:var(--m);color:var(--mt);font:400 22px "Dela Gothic One",Impact,sans-serif;padding:18px 34px}
+[data-s=a] #ui button[aria-pressed=true]{background:var(--m);color:var(--mt)}[data-s=a] small{display:block;font-size:.8em;font-weight:600}
+[data-s=a] .fly{animation:fly 5s ease-in-out infinite alternate}@keyframes fly{to{transform:translateY(-16px)}}
+
+/* 2. игрушка */
+[data-s=b]{font:800 clamp(18px,1.5vw,22px)/1.4 Nunito,system-ui,sans-serif}
+[data-s=b] h1{font:1000 clamp(38px,5.4vw,86px)/1.02 Nunito,system-ui,sans-serif;letter-spacing:-.025em;text-wrap:balance}
+[data-s=b][data-v=opyt] h1,[data-s=b][data-v=zagadka] h1{font-size:clamp(32px,4vw,62px)}
+[data-s=b] #ui button{border-radius:26px;padding:12px 22px;font-weight:900;text-align:left;color:#1b2350;background:linear-gradient(#fff,#f1f3ff);box-shadow:inset 0 -6px 0 #0000001c,inset 0 3px 0 #fff,0 10px 18px -6px #1b235055;transition:transform .12s,box-shadow .12s}
+[data-s=b] #ui button:active,[data-s=b] #ui button[aria-pressed=true]{transform:translateY(4px);box-shadow:inset 0 5px 8px #1b235044,0 3px 6px -3px #1b235055;background:#ffe36b}
+[data-s=b] #ui button.main{font-size:24px;padding:18px 40px;border-radius:40px;color:#fff;background:linear-gradient(#5b7bff,#3450e8);box-shadow:inset 0 -8px 0 #1d30ad88,inset 0 4px 2px #ffffff80,0 14px 24px -8px #1b235088}[data-s=b] small{display:block;font-size:.8em;font-weight:800}
+
+/* 3. комикс */
+[data-s=c]{font:700 clamp(18px,1.45vw,21px)/1.4 "Balsamiq Sans","Comic Sans MS",cursive}
+[data-s=c] #s{background:#fff;color:#111;gap:16px;padding:16px}[data-s=c] #art{border:6px solid #111;overflow:hidden;background:var(--f)}
+[data-s=c] #ui{border:6px solid #111;background:var(--p);padding:28px clamp(18px,3.4vw,56px)}
+[data-s=c] h1{font:italic 900 clamp(36px,4.9vw,80px)/1 Rubik,Impact,sans-serif;text-transform:uppercase;color:#fff;-webkit-text-stroke:.16em #111;paint-order:stroke fill;filter:drop-shadow(.06em .07em 0 #111);padding-left:.06em}
+[data-s=c][data-v=opyt] h1,[data-s=c][data-v=zagadka] h1{font-size:clamp(28px,3.3vw,52px);line-height:1.06}
+[data-s=c] #ui button{border:4px solid #111;background:#fff;padding:9px 16px;box-shadow:5px 5px 0 #111;text-align:left;color:#111}
+[data-s=c] #ui button:active,[data-s=c] #ui button[aria-pressed=true]{transform:translate(4px,4px);box-shadow:1px 1px 0 #111;background:#ffe500}
+[data-s=c] #ui button.main{font:italic 900 24px Rubik,sans-serif;background:#ff2e4d;color:#fff;padding:14px 30px}[data-s=c] small{display:block;font-size:.82em}
+[data-s=c] .say,[data-s=c] .txt,[data-s=c] .eb{background:#fff;border:4px solid #111;padding:9px 14px}
+@media(max-width:760px){[data-s=a] #art{overflow:hidden}[data-s=c] #s{padding:8px;gap:8px}[data-s=c] #ui{padding:18px 14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<nav id="bar" aria-label="Образцы"><div id="st"></div><div id="vw"></div></nav>
+<main id="s"><div id="art"></div><div id="ui"></div></main>
+<script src="screens.js"></script><script src="poster.js"></script><script src="comic.js"></script><script src="toy.js"></script><script>go()</script>
+</body></html>
