@@ -468,13 +468,14 @@ mol:{
  act(s,x){const k=x[0],v=+x.slice(1);if(x==='n+')s.n++;else if(x==='n-')s.n--;else if(k==='m'){const f=Math.min(2,this.free(s,v)),c=s.m[v]||0;if(c>=f)delete s.m[v];else s.m[v]=c+1}else if(k==='b')s.bo=v;else if(k==='p')s.bp=v;else if(k==='g')s.g=x.slice(1);else if(k==='o')s.gp=v;this.fix(s)},
  ui(s,l){const R=(a,z)=>Array.from({length:Math.max(0,z-a+1)},(_,i)=>a+i),BN={1:'одинарная',2:'двойная',3:'тройная'};
   return step('Атомов C в цепи',s.n,'n',1,l.max||6,'цепь')
-   +(l.bond?.length>1?pick('Связь',l.bond.map(v=>b('b'+v,BN[v],{on:s.bo===v,off:v>1&&s.n<2})).join('')):'')
+   +(l.bond?.length>1?pk('Связь',l.bond.map(v=>b('b'+v,BN[v],{on:s.bo===v,off:v>1&&s.n<2})).join('')):'')
    +(s.bo>1&&s.n>2?`<h3>${up(BN[s.bo])} связь после атома</h3>`+pick('Место связи',R(1,s.n-1).map(i=>b('p'+i,'C-'+i,{on:s.bp===i,l:'Связь после атома '+i})).join('')):'')
-   +(l.grp?.length>1?pick('Группа',l.grp.map(v=>b('g'+v,v?F(v):'нет',{on:s.g===v})).join('')):'')
+   +(l.grp?.length>1?pk('Группа',l.grp.map(v=>b('g'+v,v?F(v):'нет',{on:s.g===v})).join('')):'')
    +((s.g==='OH'||s.g==='NH2')&&s.n>1?`<h3>Группа ${F(s.g)} у атома</h3>`+pick('Место группы',R(1,s.n).map(i=>b('o'+i,'C-'+i,{on:s.gp===i,l:'Группа у атома '+i})).join('')):'')
    +(l.br&&s.n>2?`<h3>Веточка CH<sub>3</sub> у атома</h3>`+pick('Веточки',R(2,s.n-1).map(i=>b('m'+i,`C-${i}${s.m[i]>1?': две':''}`,{on:!!s.m[i],off:this.free(s,i)<1,l:'Веточка у атома '+i})).join('')):'')},
  msg(s){const sp=this.spec(s),n=this.name(s),a=this.AKA[n];return`<p class="eqs">${F(Org.formula(sp))}: ${n}${a?` (${a})`:''}</p><svg viewBox="0 0 360 ${Object.keys(s.m).length?150:96}" width="100%" style="max-width:380px;background:#e4f3fd;border-radius:14px;margin-top:8px" role="img" aria-label="Структурная формула">${Pics.struct(sp,180,Object.keys(s.m).length?75:48,330,Object.keys(s.m).length?136:80)}</svg>`},
  ok(s,g){return this.name(s)===g.f},
+ tip(s,g,l){const w=['число атомов C в цепи'];if(l.bond?.length>1)w.push('связь');if(s.bo>1&&s.n>2)w.push('место связи');if(l.grp?.length>1)w.push('группу');if((s.g==='OH'||s.g==='NH2')&&s.n>1)w.push('место группы');if(l.br)w.push('веточки CH<sub>3</sub>');return`Сейчас у тебя ${this.name(s)}, а нужно ${g.f}. Меняй ${w.join(', ')}.`},
  d3(s){return`org:~${this.spec(s)}@${this.name(s)}`},
  pic(s){return Pics.draw(this.d3(s))}},
 
@@ -484,8 +485,9 @@ orbs:{
  act(s,x){s.no='';if(x[0]==='f'){s.f=x.slice(1);s.c=[0,0,0]}else if(x==='0')s.c=[0,0,0];else{const i=+x[1],k=this.c(s);if(k.sum>=Z(s.f))s.no='Электроны кончились.';else if(s.c[i]>=this.CAP[i])s.no=`На ${this.N[i]} мест больше нет.`;else{const low=this.CAP.findIndex((q,j)=>j<i&&s.c[j]<q);if(low>=0)s.no=`Сначала заполни ${this.N[low]}: там энергия меньше.`;else s.c[i]++}}},
  c(s){const p=s.c[2];return{sum:s.c.reduce((a,b)=>a+b,0),un:s.c[0]%2+s.c[1]%2+(p<=3?p:6-p)}},
  cf:s=>s.c.map((n,i)=>n?['1s','2s','2p'][i]+'⁰¹²³⁴⁵⁶'[n]:'').join(''),
- ui(s,l){return pick('Атом',l.els.map(f=>b('f'+f,`${up(nm(f))} ${f}`,{on:f===s.f})).join(''))+pick('Куда поселить электрон',this.N.map((t,i)=>b('a'+i,'Электрон на '+t)).join(''))+pick('Начать заново',b('0','Убрать все',{off:!s.c[0]}))},
- msg(s){const c=this.c(s),left=Z(s.f)-c.sum;return(c.sum?`<p class="eqs">${s.f}: ${this.cf(s)}</p>`:'')+P(s.no||(left?`Осталось поселить: ${left} ${pl(left,['электрон','электрона','электронов'])}.`:`Все на местах. Неспаренных электронов: ${c.un}.`))},
+ ui(s,l){return pk('Атом',l.els.map(f=>b('f'+f,`${up(nm(f))} ${f}`,{on:f===s.f})).join(''))+pk('Куда поместить электрон',this.N.map((t,i)=>b('a'+i,'Электрон на '+t)).join(''))+pk('Начать заново',b('0','Убрать все',{off:!s.c[0]}))},
+ tip(s,g){if(s.f!==g.f)return`Нажми «${up(nm(g.f))} ${g.f}».`;const i=this.CAP.findIndex((q,j)=>s.c[j]<q);return`Нажми «Электрон на ${this.N[i]}».`},
+ msg(s){const c=this.c(s),left=Z(s.f)-c.sum;return(c.sum?`<p class="eqs">${s.f}: ${this.cf(s)}</p>`:'')+P(s.no||(left?`Осталось разместить: ${left} ${pl(left,['электрон','электрона','электронов'])}.`:`Все на местах. Неспаренных электронов: ${c.un}.`),c.sum?'':`В атоме ${gen(nm(s.f))} ${Z(s.f)} ${pl(Z(s.f),['электрон','электрона','электронов'])}. Каждый квадратик — атомная орбиталь, в ней не больше двух электронов.`,c.sum?'':'Атомная орбиталь — состояние электрона в атоме, характеризующееся определённым значением энергии и формой электронного облака.')},
  ok(s,g){return s.f===g.f&&this.c(s).sum===Z(g.f)},
  pic(s){return Pics.draw(`cells:1s${s.c[0]},2s${s.c[1]},2p${s.c[2]}`)+txt(326,324,s.f,{s:34,w:900,c:YE})}},
 
@@ -494,47 +496,61 @@ homo:{
  st:n=>n<5?'газ':n<17?'жидкость':'твёрдое вещество',
  NM:['метан','этан','пропан','бутан','пентан','гексан','гептан','октан','нонан','декан'],
  start:()=>({n:1}),act(s,x){s.n=Math.max(1,Math.min(20,s.n+ +x))},
- ui:s=>pick('Атомов углерода',[-5,-1,1,5].map(d=>b(d,(d>0?'+':'−')+Math.abs(d)+' C',{off:d<0?s.n+d<1:s.n+d>20})).join('')),
- msg(s){const t=this.TK[s.n-1];return`<p class="eqs">${F(`C${s.n>1?s.n:''}H${2*s.n+2}`)}${this.NM[s.n-1]?': '+this.NM[s.n-1]:''}</p>`+P(`Кипит при ${t<0?'−':''}${ru(Math.abs(t))} °C. В комнате это ${this.st(s.n)}.`)},
+ ui:s=>pk('Атомов углерода в молекуле',[-5,-1,1,5].map(d=>b(d,(d>0?'+':'−')+Math.abs(d)+' C',{off:d<0?s.n+d<1:s.n+d>20})).join('')),
+ msg(s){const t=this.TK[s.n-1];return`<p class="eqs">${F(`C${s.n>1?s.n:''}H${2*s.n+2}`)}${this.NM[s.n-1]?': '+this.NM[s.n-1]:''}</p>`+P(`Кипит при ${t<0?'−':''}${ru(Math.abs(t))} °C. В комнате (при 20&nbsp;°C) это ${this.st(s.n)}.`,s.n>1?`От метана CH<sub>4</sub> отличается на ${s.n-1} ${pl(s.n-1,['группу','группы','групп'])} CH<sub>2</sub>.`:'',s.n>1?'Вещества, сходные по строению и химическим свойствам и отличающиеся по составу молекул на одну или несколько групп CH<sub>2</sub>, называются гомологами.':'')},
+ tip(s,g){const O=['газ','жидкость','твёрдое вещество'],a=O.indexOf(this.st(s.n)),w=O.indexOf(this.st(g.n));return a<w?`Сейчас это ${O[a]}. Нажимай «+1 C» или «+5 C».`:a>w?`Сейчас это ${O[a]}. Нажимай «−1 C».`:`Это ${O[a]}, но есть алкан с цепью короче. Нажми «−1 C».`},
  ok:(s,g)=>s.n===g.n,
  pic(s){const n=s.n,t=this.TK[n-1],st=this.st(n),y=q=>286-(q+180)/540*236,W=Math.min(26,290/Math.max(n-1,1)),x0=180-W*(n-1)/2;
   return`<path d="${n>1?Array.from({length:n},(_,i)=>(i?'L':'M')+(x0+i*W)+' '+(i%2?34:52)).join(''):'M180 43h.1'}" fill="none" stroke="${AM}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`+Array.from({length:n},(_,i)=>`<circle cx="${x0+i*W}" cy="${n>1?i%2?34:52:43}" r="${n>12?5.5:7.5}" fill="#59616b" stroke="#fff" stroke-width="1.5"/>`).join('')
    +`<path d="M70 96V290Q70 312 92 312H208Q230 312 230 290V96" fill="#ffffffa8" stroke="#5d80ab" stroke-width="5"/>`+(st==='газ'?Array.from({length:14},(_,i)=>`<circle cx="${90+(i*47)%124}" cy="${116+(i*61)%176}" r="7" fill="#9fd4ff" opacity=".8"/>`).join(''):st==='жидкость'?'<path d="M73 190Q110 184 150 190T227 190V290Q227 309 208 309H92Q73 309 73 290Z" fill="#7fc4f2"/>':'<path d="M76 308Q80 214 118 210L188 204Q220 214 224 308Z" fill="#f4f1e4"/>')
-   +txt(150,333,st,{s:17,w:800})+`<rect x="286" y="82" width="20" height="216" rx="10" fill="#ffffffa8" stroke="#5d80ab" stroke-width="3"/><rect x="290" y="${y(t)}" width="12" height="${294-y(t)}" rx="6" fill="#ff6b5e"/><path d="M272 ${y(20)}H318" stroke="${RO}" stroke-width="3"/>`+txt(268,y(20)+5,'20°',{a:'end',s:14,c:YE})+txt(296,328,(t<0?'−':'')+ru(Math.abs(t))+' °C',{s:17,w:800})}},
+   +txt(150,333,st,{s:17,w:800})+`<rect x="286" y="82" width="20" height="216" rx="10" fill="#ffffffa8" stroke="#5d80ab" stroke-width="3"/><rect x="290" y="${y(t)}" width="12" height="${294-y(t)}" rx="6" fill="#ff6b5e"/><path d="M272 ${y(20)}H318" stroke="${RO}" stroke-width="3"/>`+txt(268,y(20)+5,'20 °C',{a:'end',s:14,c:YE})+txt(296,328,(t<0?'−':'')+ru(Math.abs(t))+' °C',{s:17,w:800})}},
 
 cis:{
  start:()=>({z:'транс',r:0,seen:0}),
  act(s,x){if(x==='r')s.r=1;else{s.r=0;s.z=s.z==='цис'?'транс':'цис';if(s.z==='цис')s.seen=1}s.l=x},
- ui:()=>pick('Что сделать',b('r','Повернуть вокруг двойной связи')+b('s','Поменять H и CH<sub>3</sub> справа')),
- msg:s=>P(s.l==='r'?'Не поворачивается: π-связь держит обе половинки. Поэтому это два разных вещества.':s.z==='цис'?'Обе группы CH<sub>3</sub> с одной стороны: это цис-бутен-2. Кипит при 4 °C.':'Группы CH<sub>3</sub> с разных сторон: это транс-бутен-2. Кипит при 1 °C.'),
+ tip:(s,g)=>g.k==='r'?'Нажми «Повернуть вокруг двойной связи».':'Нажми «Поменять H и CH<sub>3</sub> справа».',
+ ui:()=>pk('Что сделать',b('r','Повернуть вокруг двойной связи')+b('s','Поменять H и CH<sub>3</sub> справа')),
+ msg:s=>P(s.l==='r'?'Не поворачивается: π-связь держит обе половинки. Поэтому это два разных вещества.':s.z==='цис'?'Обе группы CH<sub>3</sub> по одну сторону двойной связи: это цис-изомер, цис-бутен-2. Кипит при 4 °C.':'Группы CH<sub>3</sub> по разные стороны двойной связи: это транс-изомер, транс-бутен-2. Кипит при 1 °C.'),
  ok:(s,g)=>g.k==='r'?!!s.r:g.k==='цис'?s.z==='цис':s.z==='транс'&&!!s.seen,
  d3:s=>`org:${s.z}-C4H8`,pic:s=>Pics.draw(`org:${s.z}-C4H8`)},
 
 // формула по долям элементов: q список [доля C, доля H, M]
 elem:{
- start:()=>({i:0,c:1,h:1}),
- act(s,x){if(x[0]==='s'){s.i=+x[1];s.c=s.h=1}else s[x[0]]+=x[1]==='+'?1:-1},
- v(s,l){const[c,h,m]=l.q[s.i];return{c,h,m,mc:m*c/100,mh:m*h/100,M:12*s.c+s.h}},
- ui:(s,l)=>pick('Вещество',l.q.map((_,i)=>b('s'+i,'Вещество '+(i+1),{on:i===s.i})).join(''))+step('Атомов C',s.c,'c',1,8,'углерод')+step('Атомов H',s.h,'h',1,14,'водород'),
- msg(s,l){const v=this.v(s,l),ok=this.ok(s,{r:s.i},l);return P(`Дано: ω(C) = ${ru(v.c)} %, ω(H) = ${ru(v.h)} %, M = ${v.m} г/моль.`,`В порции количеством 1 моль m(C) = ${ru(Math.round(v.mc))} г, m(H) = ${ru(Math.round(v.mh))} г.`,ok?`<b>Сошлось: ${F(this.f(s))}.</b>`:`У тебя ${F(this.f(s))}: m(C) = ${12*s.c} г, m(H) = ${s.h} г.`)},
- f:s=>`C${s.c>1?s.c:''}H${s.h>1?s.h:''}`,
- ok(s,g,l){const v=this.v(s,l);return s.i===g.r&&12*s.c===Math.round(v.mc)&&s.h===Math.round(v.mh)},
- pic(s,l){const v=this.v(s,l),H=210,mx=Math.max(v.m,v.M),bar=(x,c,h,t)=>{const a=c/mx*H,d=h/mx*H;return`<rect x="${x}" y="${286-a}" width="84" height="${a}" rx="6" fill="#59616b" stroke="#fff" stroke-width="2"/><rect x="${x}" y="${286-a-d}" width="84" height="${Math.max(d,3)}" rx="6" fill="#fff"/>`+(a>24?txt(x+42,286-a/2+6,ru(Math.round(c))+' г',{s:18,w:800,c:'#fff'}):'')+txt(x+42,318,t,{s:17,w:700})};
-  return txt(180,36,F_(this.f(s)),{s:32,w:900,c:YE})+bar(66,v.mc,v.mh,'нужно')+bar(210,12*s.c,s.h,'у тебя')+'<path d="M40 288H320" stroke="#5d80ab" stroke-width="3"/>'}},
+ // только настоящие углеводороды: карточки из sub; решение как в учебнике: x : y = n(C) : n(H), потом сравнить M
+ start:()=>({i:0,f:null}),
+ act(s,x){if(x[0]==='s'){s.i=+x[1];s.f=null}else s.f=x.slice(1)},
+ at:f=>{const a=Chem.atoms(f);return[a.C||0,a.H||0]},
+ M(f){const[x,y]=this.at(f);return 12*x+y},
+ wc(f){return 12*this.at(f)[0]/this.M(f)*100},
+ // простейшее целочисленное соотношение x : y
+ rat(c,h){const a=c/12,b=h,m=Math.min(a,b),p=a/m,q=b/m;for(let k=1;k<6;k++)if(Math.abs(p*k-Math.round(p*k))<.06&&Math.abs(q*k-Math.round(q*k))<.06)return{a,b,p,q,k,x:Math.round(p*k),y:Math.round(q*k)}},
+ nm:f=>Org.mol(f)?.n||'',
+ ui:(s,l)=>pk('Вещество из задачи',l.q.map((_,i)=>b('s'+i,'Вещество '+(i+1),{on:i===s.i})).join(''))+pk('Формула',l.sub.map(f=>b('f'+f,F(f),{on:f===s.f,l:f})).join('')),
+ tip(s,g,l){if(s.i!==g.r)return`Нажми «Вещество ${g.r+1}».`;if(!s.f)return'Нажми на формулу внизу.';const m=l.q[s.i][2];if(this.M(s.f)!==m)return`У ${F(s.f)} M = ${this.M(s.f)} г/моль, а нужно ${m} г/моль. Выбери другую формулу.`;return'Выбери другую формулу.'},
+ msg(s,l){const[c,h,m]=l.q[s.i],r=this.rat(c,h),f2=x=>x.toFixed(2).replace('.',','),sf=`C${r.x>1?r.x:''}H${r.y>1?r.y:''}`,ms=12*r.x+r.y,f=s.f;
+  return`<p class="eqs">Дано: ω(C) = ${ru(c)} %, ω(H) = ${ru(h)} %, M = ${m} г/моль</p>`+P('Формула углеводорода — C<sub>x</sub>H<sub>y</sub>. Возьмём порцию массой 100 г: тогда m(C) = '+ru(c)+' г, m(H) = '+ru(h)+' г.',
+   `x : y = n(C) : n(H) = ${ru(c)}/12 : ${ru(h)}/1 = ${ru(r.a)} : ${ru(r.b)} = ${f2(r.p)} : ${f2(r.q)}`+(r.k>1?` = ${f2(r.p*r.k)} : ${f2(r.q*r.k)}`:'')+`, или ${r.x} : ${r.y}.`,
+   `Простейшая формула — ${F(sf)}, M(${F(sf)}) = ${ms} г/моль. ${m===ms?'Это и есть истинная формула.':`M(углеводорода) / M(${F(sf)}) = ${m} / ${ms} = ${m/ms}: индексы нужно увеличить в ${m/ms} раза.`}`,
+   f&&`<b>${F(f)} — ${this.nm(f)}: M = ${this.M(f)} г/моль, ω(C) ≈ ${ru(Math.round(this.wc(f)*10)/10)} %.</b> `+(this.M(f)===m?'Подходит!':'Не подходит.'))},
+ ok(s,g,l){const[c,,m]=l.q[g.r];return s.i===g.r&&!!s.f&&this.M(s.f)===m&&Math.abs(this.wc(s.f)-c)<.3},
+ pic(s,l){const[c,h,m]=l.q[s.i],f=s.f,M=f?this.M(f):0,H=180,mx=Math.max(m,M),bar=(x,cm,hm,t)=>{const a=cm/mx*H,d=hm/mx*H;return`<rect x="${x}" y="${286-a}" width="84" height="${a}" rx="6" fill="#59616b" stroke="#fff" stroke-width="2"/><rect x="${x}" y="${286-a-d}" width="84" height="${Math.max(d,3)}" rx="6" fill="#fff"/>`+(a>24?txt(x+42,286-a/2+6,ru(Math.round(cm))+' г',{s:17,w:800,c:'#fff'}):'')+txt(x+42,276-a-d,'M = '+ru(cm+hm),{s:16,w:800,c:YE})+txt(x+42,318,t,{s:17,w:700})};
+  return txt(180,34,f?F_(f)+' — '+this.nm(f):'Выбери формулу',{s:f?26:24,w:900,c:YE})+txt(180,60,'масса 1 моль: серым углерод, белым водород',{s:14})+bar(66,m*c/100,m*h/100,'по задаче')+(f?bar(210,12*this.at(f)[0],this.at(f)[1],F_(f)):'')+'<path d="M40 288H320" stroke="#5d80ab" stroke-width="3"/>'}},
 
 dist:{
- FR:[['мазут',350,'длиннее C18','#59412c',20],['дизельное топливо',240,'от C13 до C18','#e2a24c',15],['керосин',180,'от C10 до C15','#ffcf6e',12],['бензин',40,'от C5 до C11','#ffe98a',7],['газы',-99,'от C1 до C4','#bfe3ff',3]],
+ FR:[['мазут',300,'длиннее C18','#59412c',20],['керосин',220,'от C12 до C18','#e2a24c',15],['лигроин',150,'от C8 до C14','#ffcf6e',11],['бензин',40,'от C5 до C11','#ffe98a',7],['газы',-99,'от C1 до C4','#bfe3ff',3]],
  start:()=>({t:370}),act(s,x){s.t+=+x},cur(s){return this.FR.findIndex(f=>s.t>=f[1])},
- ui:s=>pick('Высота в колонне',b('-50','Выше: холоднее на 50 °C',{off:s.t<=20})+b('50','Ниже: теплее на 50 °C',{off:s.t>=370})),
- msg(s){const f=this.FR[this.cur(s)];return P(`Здесь ${s.t} °C.`,f[0]==='газы'?'Сюда долетают только газы: их цепочки самые короткие, '+F(f[2])+'.':f[0]==='мазут'?`Самый низ. Мазут не испарился: в его молекулах больше 18 атомов углерода.`:`Пар остыл, и собирается ${f[0]}: молекулы ${F(f[2])}.`)},
+ ui:s=>pk('Высота в колонне',b('-50','Выше: холоднее на 50 °C',{off:s.t<=20})+b('50','Ниже: теплее на 50 °C',{off:s.t>=370})),
+ tip(s,g){const k=this.cur(s),w=this.FR.findIndex(f=>f[0]===g.f);return k<w?'Нажми «Выше: холоднее на 50 °C».':'Нажми «Ниже: теплее на 50 °C».'},
+ msg(s){const f=this.FR[this.cur(s)];return P(`Здесь ${s.t} °C.`,f[0]==='газы'?'Сюда долетают только газы: их цепочки самые короткие, '+F(f[2])+'.':f[0]==='мазут'?`Низ колонны. Мазут не испарился: в его молекулах больше 18 атомов углерода.`:`Пар остыл, и собирается ${f[0]==='бензин'?'бензиновая фракция':f[0]}: углеводороды ${F(f[2])}.`,'Фракция — смесь углеводородов, собранных в процессе перегонки нефти в определённом интервале температур.')},
  ok(s,g){return this.FR[this.cur(s)][0]===g.f},
- pic(s){const k=this.cur(s),y=288-(370-s.t)/350*236,n=this.FR[k][4];return`<rect x="40" y="24" width="120" height="284" rx="30" fill="#ffffffa8" stroke="#5d80ab" stroke-width="5"/>`+this.FR.map((f,i)=>{const yy=[268,204,158,98,34][i],h=[34,58,40,54,58][i];return`<rect x="48" y="${yy}" width="104" height="${h}" rx="8" fill="${f[3]}" opacity="${i===k?1:.35}"/>`+txt(172,yy+h/2+6,f[0],{a:'start',s:i===k&&f[0].length<12?19:16.5,w:i===k?900:600,c:i===k?YE:'#cfe0f5'})}).join('')
+ pic(s){const k=this.cur(s),y=288-(370-s.t)/350*236,n=this.FR[k][4];return`<rect x="40" y="24" width="120" height="284" rx="30" fill="#ffffffa8" stroke="#5d80ab" stroke-width="5"/>`+this.FR.map((f,i)=>{const yy=[240,176,140,76,28][i],h=[56,60,32,60,44][i];return`<rect x="48" y="${yy}" width="104" height="${h}" rx="8" fill="${f[3]}" opacity="${i===k?1:.35}"/>`+txt(172,yy+h/2+6,f[0],{a:'start',s:i===k&&f[0].length<12?19:16.5,w:i===k?900:600,c:i===k?YE:'#cfe0f5'})}).join('')
   +`<circle cx="100" cy="${y}" r="12" fill="#ff5b4d" stroke="#fff" stroke-width="3"/>`+Array.from({length:n},(_,i)=>`<circle cx="${180+(i%10)*17}" cy="${316+(i>9?16:0)-(i%2?6:0)}" r="6.5" fill="#59616b" stroke="#fff" stroke-width="1.3"/>`).join('')+flame(100,340)}},
 
 // титрование: v[i] — объём щёлочи в мл, на котором кислота кончится
 tit:{
  start:()=>({i:0,v:0}),act(s,x){if(x[0]==='s'){s.i=+x[1];s.v=0}else if(x==='0')s.v=0;else s.v+=+x},
- ui:(s,l)=>pick('Колба',l.v.map((_,i)=>b('s'+i,'Колба '+(i+1),{on:i===s.i})).join(''))+pick('Щёлочь',[5,1].map(d=>b(d,`+${d} см³ щёлочи`,{off:s.v>=25})).join('')+b('0','Сначала',{off:!s.v})),
+ tip(s,g,l){const v=l.v[g.r];if(s.i!==g.r)return`Нажми «Колба ${g.r+1}».`;if(s.v>v)return'Щёлочи слишком много. Нажми «Сначала».';return'Раствор ещё бесцветный. Нажми «+1 см³ щёлочи» или «+5 см³ щёлочи».'},
+ ui:(s,l)=>pk('Колба',l.v.map((_,i)=>b('s'+i,'Колба '+(i+1),{on:i===s.i})).join(''))+pk('Щёлочь NaOH',[5,1].map(d=>b(d,`+${d} см³ щёлочи`,{off:s.v>=25})).join('')+b('0','Сначала',{off:!s.v})),
  msg(s,l){const v=l.v[s.i],n=v*.1;return`<p class="eqs">V(NaOH) = ${s.v} см³</p>`+P(s.v<v?'Раствор бесцветный: кислота ещё осталась.':s.v===v?`Появился розовый цвет: кислота кончилась. n(NaOH) = c · V = 0,1 моль/дм³ · 0,0${v<10?'0':''}${v} дм³ = ${ru4(n/1000)} моль. n(кислоты) = n(NaOH).`:'Ярко-малиновый: щёлочи уже слишком много. Начни сначала.')},
  ok:(s,g,l)=>s.i===g.r&&s.v===l.v[g.r],
  pic(s,l){const d=s.v-l.v[s.i],c=d<0?'#d5ecf8':d===0?'#ffc2dc':'#e0187a',h=s.v/25*130;return`<path d="M316 26V322M316 60H196" stroke="#8fa3b5" stroke-width="9" stroke-linecap="round"/><rect x="166" y="14" width="28" height="158" rx="4" fill="#ffffffa8" stroke="#5d80ab" stroke-width="3"/><rect x="169" y="${24+h}" width="22" height="${146-h}" fill="#bfe3f7"/><path d="M174 172L178 194H182L186 172Z" fill="#e8f3ff"/>${s.v?'<path d="M180 198q8 12 0 18q-8 -6 0 -18Z" fill="#bfe3f7"/>':''}`+[0,5,10,15,20,25].map(q=>txt(156,30+q/25*130,q,{a:'end',s:13})).join('')+`<path d="M162 218V246L108 318Q104 330 118 330H242Q256 330 252 318L198 246V218" fill="#ffffffa8" stroke="#5d80ab" stroke-width="4" stroke-linejoin="round"/><path d="M144 274H216L247 318Q250 326 242 326H118Q110 326 113 318Z" fill="${c}"/>`}},
@@ -547,9 +563,11 @@ way:{
   'CH4|t':['2CH4=C2H2+3H2','C2H2','1500 °C'],'C2H2|H2':['C2H2+H2=C2H4','C2H4','нагрев, катализатор'],'C2H2|H2O':['C2H2+H2O=CH3CHO','CH3CHO','соли ртути']},
  start:l=>({f:l.from,eq:'',no:0}),
  act(s,x,l){if(x==='0'){s.f=l.from;s.eq='';s.no=0}else{const w=this.W[s.f+'|'+x.slice(1)];s.no=!w;s.eq=w||'';if(w)s.f=w[1]}},
- ui:(s,l)=>pick('Что добавить',l.rs.map(r=>b('r'+r,r==='t'?'Сильно нагреть':'+ '+F(r))).join(''))+pick('Начать заново',b('0','Сначала',{off:s.f===l.from&&!s.no})),
+ ui:(s,l)=>pk('Что добавить',l.rs.map(r=>b('r'+r,r==='t'?'Сильно нагреть':'+ '+F(r))).join(''))+pk('Начать заново',b('0','Сначала',{off:s.f===l.from&&!s.no})),
  msg(s){const n=Org.mol(s.f).n;return(s.eq?`<p class="eqs">${F(s.eq[0]).replace(/\+/g,' + ').replace('=',' → ')}</p>`:'')+P(s.eq&&s.eq[2]?`Условия: ${F(s.eq[2])}.`:'',s.no?'С этим веществом нужного превращения нет. Попробуй другое.':'',`Сейчас у тебя ${n} ${F(s.f)}.`)},
  ok:(s,g)=>s.f===g.f&&!!s.eq,
+ path(a,b,rs){const q=[[a,[]]],seen=new Set([a]);while(q.length){const[f,p]=q.shift();for(const r of rs){const w=this.W[f+'|'+r];if(!w)continue;if(w[1]===b)return[...p,r];if(!seen.has(w[1])){seen.add(w[1]);q.push([w[1],[...p,r]])}}}return null},
+ tip(s,g,l){const nx=r=>r==='t'?'«Сильно нагреть»':`«+ ${F(r)}»`;if(s.f===g.f&&!s.eq)return'Начни заново и пройди дорогу: нажми «Сначала».';const p=this.path(s.f,g.f,l.rs);if(!p)return'Отсюда дороги нет. Нажми «Сначала».';return`Нажми ${nx(p[0])}.`},
  d3:s=>'org:'+s.f,pic:s=>Pics.draw('org:'+s.f)},
 
 // аминокислоты сцепляются: каждая новая связь даёт молекулу воды
@@ -557,8 +575,9 @@ pept:{
  A:{g:['Гли','глицин',''],a:['Ала','аланин','(C)']},
  start:()=>({q:[]}),act(s,x){if(x==='0')s.q=[];else s.q.push(x[1])},
  spec(s){return s.q.map(k=>`NC${this.A[k][2]}C(=O)`).join('')+'O'},nm(s){return s.q.map(k=>this.A[k][0]).join('–')},
- ui:s=>pick('Добавить аминокислоту',Object.entries(L.pept.A).map(([k,a])=>b('a'+k,up(a[1]),{off:s.q.length>2})).join(''))+pick('Начать заново',b('0','Сначала',{off:!s.q.length})),
- msg(s){const n=s.q.length;return n?`<p class="eqs">${this.nm(s)}</p>`+P(n>1?`Пептидных связей: ${n-1}. Молекул воды выделилось: ${n-1}.`:'Пока это одна аминокислота. Добавь следующую.'):P('Выбери первую аминокислоту.')},
+ tip(s,g){if(g.n)return s.q.length>g.n?'Нажми «Сначала».':'Нажми «Глицин» или «Аланин».';const w=g.f.split('–'),h=this.nm(s);if(h&&!g.f.startsWith(h))return`Нажми «Сначала»: нужна цепочка ${g.f}.`;const k=Object.keys(this.A).find(k=>this.A[k][0]===w[s.q.length]);return`Нажми «${up(this.A[k][1])}».`},
+ ui:s=>pk('Добавить аминокислоту',Object.entries(L.pept.A).map(([k,a])=>b('a'+k,up(a[1]),{off:s.q.length>2})).join(''))+pk('Начать заново',b('0','Сначала',{off:!s.q.length})),
+ msg(s){const n=s.q.length;return n?`<p class="eqs">${this.nm(s)}</p>`+P(n>1?`Пептидных связей: ${n-1}. Молекул воды выделилось: ${n-1}.`:'Пока это одна аминокислота. Добавь следующую.',n>1?'Связь между аминокислотными остатками называется пептидной, или амидной, связью.':''):P('Выбери первую аминокислоту.')},
  ok(s,g){return g.f?this.nm(s)===g.f:s.q.length===g.n},
  d3(s){return s.q.length?`org:~${this.spec(s)}@${this.nm(s)}`:'org:NH2CH2COOH,CH3CHNH2COOH'},pic(s){return Pics.draw(this.d3(s))}},
 
@@ -768,7 +787,7 @@ const TABLE={weigh:262,gas:292,stoich:262,hbal:262,sol:250,cur:262,corr:262,homo
  corr(s){return'corr3:'+j(s.w,s.a,s.s,s.p,s.go?this.lv(s):0)},
  orbs:s=>`cells:1s${s.c[0]},2s${s.c[1]},2p${s.c[2]}`,
  homo(s){return'homo3:'+j(s.n,this.TK[s.n-1],this.st(s.n))},
- elem(s,l){const v=this.v(s,l);return'bars3:'+[['нужно',v.m+' г',v.m,'#59616b'],['у тебя: '+Pics.sub(this.f(s)),v.M+' г',v.M,'#ff86b4']].map(x=>x.join('~')).join(';')},
+ elem(s,l){const m=l.q[s.i][2],f=s.f;return'bars3:'+[['по задаче','M = '+m+' г/моль',m,'#59616b'],...(f?[[Pics.sub(f)+' — '+this.nm(f),'M = '+this.M(f)+' г/моль',this.M(f),'#ff86b4']]:[])].map(x=>x.join('~')).join(';')},
  dist(s){return'dist3:'+this.cur(s)},
  tit(s,l){return'tit3:'+j(s.v,l.v[s.i])},
  decay:s=>'decay3:'+j(s.i,s.d,s.t),
