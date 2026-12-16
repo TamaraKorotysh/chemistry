@@ -158,41 +158,51 @@ frac:{
 weigh:{
  start:l=>({f:l.sub[0],m:0}),
  act(s,x,l){if(x[0]==='f'){s.f=x.slice(1);s.m=0}else if(x==='0')s.m=0;else s.m=Math.min(200,Math.max(0,s.m+ +x.slice(1)))},
- ui:(s,l)=>pick('Вещество на весах',l.sub.map(f=>b('f'+f,`${up(Chem.info(f).name)} ${F(f)}`,{on:f===s.f})).join(''))+pick('Насыпать или убрать',l.by.map(d=>b('m'+d,(d>0?'+':'−')+ru(Math.abs(d))+' г',{off:d<0&&s.m<=0})).join('')+b('0','Убрать всё',{off:!s.m})),
- msg(s){const n=s.m/M(s.f),w=s.f==='H2O'?'молекул':s.f==='NaCl'?'пар ионов Na⁺ и Cl⁻':s.f==='CaCO3'?'частиц CaCO3':'атомов';return s.m?`<p class="eqs">m = ${ru(s.m)} г, n ${near(n,r2(n))?'=':'≈'} ${ru(n)} моль</p>`+P(F(`M(${s.f}) = ${ru(M(s.f))} г/моль, n = m / M.`),`Число частиц N = n · N<sub>A</sub> ${near(n*6.02,r2(n*6.02))?'=':'≈'} ${ru(n*6.02)} · 10²³ ${F(w)}.`):P(`Весы пусты. Насыпай ${F(s.f)} и следи за химическим количеством.`)},
+ nm:f=>up(Chem.info(f).name),
+ ui(s,l){return pk('Вещество на весах',l.sub.map(f=>b('f'+f,`${this.nm(f)} ${F(f)}`,{on:f===s.f})).join(''))+pk('Насыпать или убрать',l.by.map(d=>b('m'+d,(d>0?'+':'−')+ru(Math.abs(d))+'&nbsp;г',{off:d<0&&s.m<=0})).join('')+b('0','Убрать всё',{off:!s.m}))},
+ tip(s,g){if(s.f!==g.f)return`Нажми «${this.nm(g.f)} ${F(g.f)}».`;const n=s.m/M(s.f);if(!s.m)return`Насыпь вещество на весы кнопками «+». Нужно ${ru(g.n)} моль.`;return`Здесь n ${appr(n)} моль, а нужно ${ru(g.n)} моль. ${n<g.n?'Насыпь ещё.':'Убери немного.'}`},
+ msg(s,l){const n=s.m/M(s.f),w=s.f==='H2O'?'молекул':s.f==='NaCl'?'пар ионов Na⁺ и Cl⁻':s.f==='CaCO3'?'частиц CaCO3':'атомов',q=l.g11?'n — количество вещества (химическое количество): физическая величина, равная отношению числа структурных единиц, составляющих его порцию, к постоянной Авогадро. Единица — моль.':'n — химическое количество вещества: физическая величина, пропорциональная числу частиц (атомов или молекул), содержащихся в данной порции вещества. Единица — моль.';
+  return s.m?`<p class="eqs">m = ${ru(s.m)} г, n ${appr(n)} моль</p>`+P(q,'M — молярная масса: величина, равная отношению массы порции вещества к его химическому количеству.<br>'+F(`M(${s.f}) = ${ru(M(s.f))} г/моль, n = m / M = ${ru(s.m)} г / ${ru(M(s.f))} г/моль ${appr(n)} моль.`),`N<sub>A</sub> — постоянная Авогадро: отношение числа частиц в порции вещества к его химическому количеству, N<sub>A</sub> = 6,02 · 10²³ моль⁻¹. Число частиц N = n · N<sub>A</sub> ${appr(n*6.02)} · 10²³ ${F(w)}.`):P(`Весы пусты. Насыпай ${F(s.f)} и смотри, какое химическое количество получится.`.replace('химическое количество',l.g11?'количество вещества':'химическое количество'))},
  ok:(s,g)=>s.f===g.f&&near(s.m/M(s.f),g.n),
- pic:s=>scalePic(s.f,s.m,s.m?(near(s.m/M(s.f),r2(s.m/M(s.f)))?'':'≈ ')+ru(s.m/M(s.f))+' моль':'')},
+ pic:s=>scalePic(s.f,s.m,s.m?'n '+appr(s.m/M(s.f))+' моль':'')},
 
 gas:{
  start:l=>({f:l.sub[0],n:0}),
  act(s,x){if(x[0]==='f'){s.f=x.slice(1);s.n=0}else s.n=Math.min(2,Math.max(0,s.n+ +x.slice(1)))},
- ui:(s,l)=>pick('Газ в шаре',l.sub.map(f=>b('f'+f,`${f==='CO2'?'Углекислый газ':up(Chem.info(f).name)} ${F(f)}`,{on:f===s.f})).join(''))+pick('Сколько газа',[-.25,.25].map(d=>b('n'+d,(d>0?'Добавить ':'Выпустить ')+ru(Math.abs(d))+' моль',{off:d<0?s.n<=0:s.n>=2})).join('')),
- msg:s=>s.n?`<p class="eqs">n = ${ru(s.n)} моль, V = n · V<sub>m</sub> = ${ru(s.n*VM)} дм³</p>`+P(`Масса газа ${ru(s.n*M(s.f))} г. Воздух такого же объёма имел бы массу около ${ru(s.n*29)} г, поэтому шар ${M(s.f)<29?'летит вверх':'опускается'}.`):P('Шар пуст. Добавь газ.'),
+ nm:f=>f==='CO2'?'Углекислый газ':up(Chem.info(f).name),
+ ui(s,l){return pk('Газ в шаре',l.sub.map(f=>b('f'+f,`${this.nm(f)} ${F(f)}`,{on:f===s.f})).join(''))+pk('Сколько газа',[-.25,.25].map(d=>b('n'+d,(d>0?'Добавить ':'Выпустить ')+ru(Math.abs(d))+'&nbsp;моль',{off:d<0?s.n<=0:s.n>=2})).join(''))},
+ tip(s,g){if(s.f!==g.f)return`Нажми «${this.nm(g.f)} ${F(g.f)}».`;if(near(s.n,g.n))return'';return`В шаре ${ru(s.n)} моль, а нужно ${ru(g.n)} моль. Нажми «${s.n<g.n?'Добавить':'Выпустить'} 0,25 моль».`},
+ msg:s=>s.n?`<p class="eqs">n = ${ru(s.n)} моль, V = n · V<sub>m</sub> = ${ru(s.n*VM)} дм³</p>`+P('V<sub>m</sub> — молярный объём газа: отношение объёма порции газа к его химическому количеству. При нормальных условиях (н. у.) он одинаков для всех газов: V<sub>m</sub> = 22,4 дм³/моль.',`Масса газа m = n · M = ${ru(s.n)} моль · ${M(s.f)} г/моль = ${ru(s.n*M(s.f))} г. Воздух такого же объёма имел бы массу около ${ru(s.n*29)} г, поэтому шар ${M(s.f)<29?'летит вверх':'опускается'}.`):P('Шар пуст. Добавь газ.'),
  ok:(s,g)=>s.f===g.f&&near(s.n,g.n),
  pic(s){const r=s.n?58*Math.cbrt(s.n):0,y=s.n?Math.max(r+12,by(s.f)):0;
-  return floor+(s.n?balloon(180,y,r,GC[s.f])+txt(180,y+2,sv(s.f),{s:Math.max(18,r*.42),w:800})+txt(180,y+r*.42+4,ru(s.n*VM)+' дм³',{s:Math.max(15,r*.3)}):'<path d="M164 322Q150 292 170 286Q176 284 180 296Q186 286 194 290Q206 300 194 322Z" fill="'+GC[s.f]+'"/>')+txt(350,320,ru(s.n*M(s.f))+' г',{s:24,a:'end',w:800})}},
+  return floor+(s.n?balloon(180,y,r,GC[s.f])+txt(180,y+2,sv(s.f),{s:Math.max(18,r*.42),w:800})+txt(180,y+r*.42+4,'V = '+ru(s.n*VM)+' дм³',{s:Math.max(14,r*.26)}):'<path d="M164 322Q150 292 170 286Q176 284 180 296Q186 286 194 290Q206 300 194 322Z" fill="'+GC[s.f]+'"/>')+txt(350,320,'m = '+ru(s.n*M(s.f))+' г',{s:22,a:'end',w:800})}},
 
 stoich:{
  start:l=>({i:0,m:l.rx[0].slice(2),go:false}),
  act(s,x,l){if(x[0]==='s'){s.i=+x[1];s.m=l.rx[s.i].slice(2);s.go=false}else if(x==='go')s.go=true;else if(x==='re')s.go=false;else{s.m[+x[0]]+=+x.slice(1);s.go=false}},
  calc(s,l){const[x,y]=l.rx[s.i],r=Chem.react(x,y,true),co=f=>r.l.find(q=>q[1]===f)[0],na=s.m[0]/M(x)/co(x),nb=s.m[1]/M(y)/co(y),k=Math.min(na,nb),[pk,pf]=r.p[0];
   return{r,x,y,pf,pm:k*pk*M(pf),la:s.m[0]-k*co(x)*M(x),lb:s.m[1]-k*co(y)*M(y)}},
- ui(s,l){const[x,y]=l.rx[s.i];return pick('Реакция',l.rx.map(([p,q],i)=>b('s'+i,F(p)+' + '+F(q),{on:i===s.i})).join(''))+[x,y].map((f,k)=>step(`${up(Chem.info(f).name)} ${F(f)}, масса в граммах`,s.m[k],k,1,20,f).replace(`data-x="${k}-"`,`data-x="${k}-1"`).replace(`data-x="${k}+"`,`data-x="${k}+1"`)).join('')+pick('Опыт',b(s.go?'re':'go',s.go?'Собрать заново':'Провести реакцию'))},
+ ui(s,l){const[x,y]=l.rx[s.i];return pk('Реакция',l.rx.map(([p,q],i)=>b('s'+i,F(p)+' + '+F(q),{on:i===s.i})).join(''))+'<p class="note">Массы исходных веществ:</p>'+[x,y].map((f,k)=>step(`${up(Chem.info(f).name)} ${F(f)}, m в граммах`,s.m[k],k,1,20,f).replace(`data-x="${k}-"`,`data-x="${k}-1"`).replace(`data-x="${k}+"`,`data-x="${k}+1"`)).join('')+pick('Опыт',b(s.go?'re':'go',s.go?'Собрать заново':'Провести реакцию'))},
+ tip(s,g,l){const[x,y]=l.rx[g.r];if(s.i!==g.r)return`Нажми «${F(x)} + ${F(y)}».`;if(!s.go)return'Подбери массы кнопками «+» и «−» и нажми «Провести реакцию».';const c=this.calc(s,l),le=[[c.x,c.la],[c.y,c.lb]].filter(q=>q[1]>1e-6);
+  if(le.length)return`В избытке осталось: ${Chem.info(le[0][0]).name} ${F(le[0][0])} массой ${near(le[0][1],r2(le[0][1]))?'':'примерно '}${ru(le[0][1])} г. Уменьши массу этого вещества и снова нажми «Провести реакцию».`;return g.m!=null&&!near(c.pm,g.m)?`Получилось ${F(c.pf)} массой ${ru(c.pm)} г, а нужно ${g.m} г. Измени обе массы в одно и то же число раз.`:''},
+ // химическое количество каждого исходного вещества и отношение по уравнению
+ nn(s,l){const c=this.calc(s,l),co=f=>c.r.l.find(q=>q[1]===f)[0],n=[c.x,c.y].map((f,k)=>F(`n(${f}) = ${s.m[k]} г / ${M(f)} г/моль ${w3(s.m[k]/M(f))} моль`)).join(', ');return`${n}. По уравнению n(${F(c.x)}) : n(${F(c.y)}) = ${co(c.x)} : ${co(c.y)}.`},
  msg(s,l){const c=this.calc(s,l),eq=`<p class="eqs">${c.r.l.map(([n,f])=>`<span>${n>1?n:''}${F(f)}</span>`).join(' + ')} = <span>${c.r.p[0][0]>1?c.r.p[0][0]:''}${F(c.pf)}</span></p>`;
-  if(!s.go)return eq+P(`Взяли ${F(c.x)} массой ${s.m[0]} г и ${F(c.y)} массой ${s.m[1]} г, всего ${s.m[0]+s.m[1]} г.`);
+  if(!s.go)return eq+P(`Взяли ${F(c.x)} массой ${s.m[0]} г и ${F(c.y)} массой ${s.m[1]} г, всего ${s.m[0]+s.m[1]} г.`,this.nn(s,l));
   const le=[[c.x,c.la],[c.y,c.lb]].filter(q=>q[1]>1e-6);
-  return eq+P(`Образовался ${F(c.pf)} массой ${near(c.pm,r2(c.pm))?'':'примерно '}${ru(c.pm)} г.`,le.length?`В избытке: ${le.map(q=>F(q[0])+' массой '+(near(q[1],r2(q[1]))?'':'примерно ')+ru(q[1])+' г').join(', ')}.`:`Остатка нет. Всего ${s.m[0]+s.m[1]} г, как и было.`)},
+  return eq+P(this.nn(s,l),`Образовался ${F(c.pf)} массой ${near(c.pm,r2(c.pm))?'':'примерно '}${ru(c.pm)} г.`,le.length?`В избытке: ${le.map(q=>F(q[0])+' массой '+(near(q[1],r2(q[1]))?'':'примерно ')+ru(q[1])+' г').join(', ')}.`:`Остатка нет. Всего ${s.m[0]+s.m[1]} г, как и было.`)},
  ok(s,g,l){if(!s.go||s.i!==g.r)return false;const c=this.calc(s,l);return near(c.la,0)&&near(c.lb,0)&&(g.m==null||near(c.pm,g.m))},
  pic(s,l){const c=this.calc(s,l),col=f=>f==='H2'?'#ffffff':f==='O2'?'#7fd0ff':f==='H2O'?'#4fb3ee':Chem.info(f).col,
    it=s.go?[[c.pf,c.pm,'получилось'],...[[c.x,c.la],[c.y,c.lb]].filter(q=>q[1]>1e-6).map(q=>[...q,'избыток'])]:[[c.x,s.m[0],''],[c.y,s.m[1],'']];
   const W=it.length>1?110:150,g=it.length>1?180/1:0,x0=180-(it.length-1)*g/2;
-  return floor+`<path d="M30 284H330" stroke="#e9f1f8" stroke-width="10" stroke-linecap="round"/>`+it.map(([f,m,t],i)=>{const x=x0+i*g,h=Math.max(5,m*(s.go?5.4:9.5));return`<rect x="${x-W/2}" y="${279-h}" width="${W}" height="${h}" rx="5" fill="${col(f)}" stroke="#ffffffb0" stroke-width="2"/>`+txt(x,279-h-12,ru(m)+' г',{s:24,w:800})+txt(x,314,sv(f)+(t?', '+t:''),{s:18})}).join('')}},
+  return floor+`<path d="M30 284H330" stroke="#e9f1f8" stroke-width="10" stroke-linecap="round"/>`+it.map(([f,m,t],i)=>{const x=x0+i*g,h=Math.max(5,m*(s.go?5.4:9.5));return`<rect x="${x-W/2}" y="${279-h}" width="${W}" height="${h}" rx="5" fill="${col(f)}" stroke="#ffffffb0" stroke-width="2"/>`+txt(x,279-h-12,'m = '+ru(m)+' г',{s:20,w:800})+txt(x,314,sv(f)+(t?', '+t:''),{s:18})}).join('')}},
 
 atom:{
  start:()=>({p:1,n:0,e:1}),
  act(s,x){s[x[0]]+=x[1]==='+'?1:-1},
- ui:s=>step('Протоны, заряд +','p'in s?s.p:0,'p',1,20,'протоны')+step('Нейтроны, без заряда',s.n,'n',0,22,'нейтроны')+step('Электроны, заряд −',s.e,'e',0,20,'электроны'),
- msg(s){const e=EL[s.p-1],q=s.p-s.e,t=s.e?layers(s.e).join(', '):'нет';return`<p class="eqs">${up(e[1])}-${s.p+s.n}, знак ${e[0]}, № ${s.p}</p>`+P(`Массовое число ${s.p} + ${s.n} = ${s.p+s.n}. ${q?`Протонов и электронов не поровну, заряд ${Math.abs(q)>1?Math.abs(q):''}${q>0?'+':'−'}. Это ион.`:'Протонов и электронов поровну, атом нейтрален.'}`,`Электроны по слоям: ${t}.`)},
+ ui:s=>'<p class="note">Частицы атома:</p>'+step('Протоны, заряд +',s.p,'p',1,20,'протоны')+step('Нейтроны, без заряда',s.n,'n',0,22,'нейтроны')+step('Электроны, заряд −',s.e,'e',0,20,'электроны'),
+ tip(s,g){for(const[k,v,t]of[['p',g.p,'Протонов'],['n',g.n,'Нейтронов'],['e',g.p,'Электронов']])if(s[k]!==v)return`${t} ${s[k]}, а нужно ${v}. Нажми «${s[k]<v?'+':'−'}» в строке «${{p:'Протоны',n:'Нейтроны',e:'Электроны'}[k]}».`;return''},
+ msg(s){const e=EL[s.p-1],q=s.p-s.e,t=s.e?layers(s.e).join(', '):'нет';return`<p class="eqs">${up(e[1])}-${s.p+s.n}, знак ${e[0]}, № ${s.p}</p>`+P(`Массовое число A — общее число протонов Z и нейтронов N в ядре: A = Z + N = ${s.p} + ${s.n} = ${s.p+s.n}.`,q?`Протонов и электронов не поровну, заряд ${Math.abs(q)>1?Math.abs(q):''}${q>0?'+':'−'}. Это ион.`:'Протонов и электронов поровну, атом электронейтрален.',`Электроны по энергетическим уровням: ${t}.`)},
  ok:(s,g)=>s.p===g.p&&s.n===g.n&&s.e===g.p,
  pic:s=>atomPic(180,172,150,s.p,s.n,layers(s.e))},
 
@@ -200,10 +210,11 @@ shells:{
  start:l=>({f:l.els[0],a:[0,0,0,0],no:''}),
  act(s,x){if(x[0]==='f'){s.f=x.slice(1);s.a=[0,0,0,0];s.no='';return}if(x==='0'){s.a=[0,0,0,0];s.no='';return}
   const i=+x[1],cap=[2,8,8,2],left=Z(s.f)-s.a.reduce((p,q)=>p+q);s.no='';
-  if(!left)s.no='Все электроны уже на местах.';else if(s.a[i]>=cap[i])s.no=`На слое ${i+1} мест больше нет.`;else if(s.a.slice(0,i).some((v,j)=>v<cap[j]))s.no='Рано: сначала заполняется слой ближе к ядру.';
+  if(!left)s.no='Все электроны уже на местах.';else if(s.a[i]>=cap[i])s.no=`На уровне ${i+1} мест больше нет.`;else if(s.a.slice(0,i).some((v,j)=>v<cap[j]))s.no='Рано: сначала заполняется уровень ближе к ядру.';
   else s.a[i]+=x[0]==='a'?Math.min(left,cap[i]-s.a[i]):1},
- ui(s,l){const need=layers(Z(s.f)).length;return pick('Элемент',l.els.map(f=>b('f'+f,`${up(nm(f))} ${f}`,{on:f===s.f})).join(''))+[0,1,2,3].slice(0,Math.min(4,need+1)).map(i=>`<div class="stp"><span>Слой ${i+1}</span><b>${s.a[i]}</b>${b('+'+i,'+1',{l:'Слой '+(i+1)+': добавить электрон'})}${b('a'+i,'Заполнить',{l:'Слой '+(i+1)+': заполнить'})}</div>`).join('')+pick('Начать заново',b('0','Сначала'))},
- msg(s){const t=s.a.reduce((p,q)=>p+q),z=Z(s.f);return`<p class="eqs">${up(nm(s.f))}: ${s.a.filter((v,i)=>v||!i).join(', ')}</p>`+P(s.no||(t<z?`Осталось расселить ${z-t} ${pl(z-t,['электрон','электрона','электронов'])} из ${z}.`:`Все ${z} на местах. На внешнем слое ${outer(s.f)} ${pl(outer(s.f),['электрон','электрона','электронов'])}.`))},
+ ui(s,l){const need=layers(Z(s.f)).length;return pk('Элемент',l.els.map(f=>b('f'+f,`${up(nm(f))} ${f}`,{on:f===s.f})).join(''))+'<p class="note">Электроны на энергетических уровнях:</p>'+[0,1,2,3].slice(0,Math.min(4,need+1)).map(i=>`<div class="stp"><span>Уровень ${i+1}</span><b>${s.a[i]}</b>${b('+'+i,'+1',{l:'Уровень '+(i+1)+': добавить электрон'})}${b('a'+i,'Заполнить',{l:'Уровень '+(i+1)+': заполнить'})}</div>`).join('')+pick('Начать заново',b('0','Сначала'))},
+ tip(s,g){if(s.f!==g.f)return`Нажми «${up(nm(g.f))} ${g.f}».`;const i=[0,1,2,3].find(i=>s.a[i]<[2,8,8,2][i]);return`Нажми «Заполнить» у уровня ${i+1}.`},
+ msg(s){const t=s.a.reduce((p,q)=>p+q),z=Z(s.f);return`<p class="eqs">${up(nm(s.f))}: ${s.a.filter((v,i)=>v||!i).join(', ')}</p>`+P('Энергетический уровень (электронный слой) — совокупность электронов с близкими значениями энергий.',s.no||(t<z?`Осталось расселить ${z-t} ${pl(z-t,['электрон','электрона','электронов'])} из ${z}.`:`Все ${z} на местах. На внешнем уровне ${outer(s.f)} ${pl(outer(s.f),['электрон','электрона','электронов'])}.`))},
  ok:(s,g)=>s.f===g.f&&s.a.reduce((p,q)=>p+q)===Z(g.f),
  pic(s){const k=Math.max(1,s.a.filter(Boolean).length),full=s.a.reduce((p,q)=>p+q)===Z(s.f),n=full?k:Math.min(4,s.a[k-1]>=[2,8,8,2][k-1]?k+1:k);return atomPic(180,172,150,0,0,s.a.slice(0,n),{sym:s.f,caps:full?null:[2,8,8,2]})}},
 
@@ -222,10 +233,11 @@ pairs:{
  start:l=>({f:l.els[0],k:0,no:0}),
  need:f=>(f==='H'||f==='He'?2:8)-outer(f),
  act(s,x){if(x[0]==='f'){s.f=x.slice(1);s.k=0;s.no=0}else if(x==='-'){s.k--;s.no=0}else if(s.k<this.need(s.f))s.k++;else s.no=1},
- ui:(s,l)=>pick('Атомы',l.els.map(f=>b('f'+f,`${f} и ${f}`,{on:f===s.f,l:`Два атома: ${nm(f)}`})).join(''))+pick('Связь',b('+','Создать общую пару')+b('-','Разорвать пару',{off:!s.k})),
+ ui:(s,l)=>pk('Какие два атома',l.els.map(f=>b('f'+f,`${f} и ${f}`,{on:f===s.f,l:`Два атома: ${nm(f)}`})).join(''))+pk('Общие электронные пары',b('+','Создать общую пару')+b('-','Разорвать пару',{off:!s.k})),
+ tip(s,g){if(s.f!==g.f)return`Нажми «${g.f} и ${g.f}».`;return'Нажми «Создать общую пару».'},
  msg(s){const n=this.need(s.f),full=s.f==='H'||s.f==='He'?2:8,v=outer(s.f)+s.k;
-  if(s.no)return P(s.f==='He'?'Не выходит: у гелия внешний слой уже полон, свободных мест нет.':'Больше не нужно: внешние слои у обоих атомов уже полные.');
-  return(n&&s.k===n?`<p class="eqs">${F(s.f+'2')}</p>`:'')+P(`У каждого атома на внешнем слое ${v} из ${full}.`+(s.k?` Общих пар: ${s.k}.`:''),n&&s.k===n?`Слои полные, молекула готова. ${['','Одна пара — одинарная связь.','Две пары — двойная связь.','Три пары — тройная связь.'][n]}`:s.f==='He'?'':`Не хватает: ${full-v}.`)},
+  if(s.no)return P(s.f==='He'?'Не выходит: у гелия внешний уровень уже завершён, свободных мест нет.':'Больше не нужно: внешние уровни у обоих атомов уже завершены.');
+  return(n&&s.k===n?`<p class="eqs">${F(s.f+'2')}</p>`:'')+P('Ковалентная связь — химическая связь, возникающая за счёт образования между атомами общих электронных пар.',`У каждого атома на внешнем уровне ${v} из ${full}.`+(s.k?` Общих пар: ${s.k}.`:''),n&&s.k===n?`Внешние уровни завершены, молекула готова. ${['','Одна пара — одинарная связь.','Две пары — двойная связь.','Три пары — тройная связь.'][n]}`:s.f==='He'?'':`Не хватает: ${full-v}.`)},
  ok(s,g){const n=this.need(g.f);return s.f===g.f&&(n?s.k===n:!!s.no)},
  pic(s){const R=80,d=s.k?54:89,y=170,o=outer(s.f);let h='';
   for(const q of[-1,1]){const x=180+q*d;h+=`<circle cx="${x}" cy="${y}" r="${R}" fill="${q<0?'#ffffffa8':'#ffffffa8'}" stroke="#5d80abb0" stroke-width="2"/>`;
@@ -239,16 +251,18 @@ pairs:{
 pull:{
  start:()=>({a:'H',b:null}),
  act(s,x){s[x[0]]=x.slice(1)},
+ BT:{np:'ковалентная неполярная связь',p:'ковалентная полярная связь',i:'ионная связь',m:'металлическая связь'},
  ui:(s,l)=>[['a','Первый атом'],['b','Второй атом']].map(([k,t])=>`<h3>${t}</h3>`+pick(t,l.els.map(f=>b(k+f,f,{on:s[k]===f,l:nm(f)})).join(''))).join(''),
- msg(s){if(!s.b)return P('Выбери второй атом. Можно взять такой же, как первый.');const{a,b}=s,t=bond(a,b),w=EN[a]>EN[b]?a:b,o=w===a?b:a,f=PAIR[[a,b].sort().join('|')];
-  return`<p class="eqs">${a} ${ru(EN[a])} и ${b} ${ru(EN[b])}</p>`+P({np:'Силы равны, пара стоит посередине. Связь ковалентная неполярная.',p:`Сильнее тянет ${nm(w)}, пара смещена к нему. Связь ковалентная полярная.`,i:`${up(nm(w))} забирает электрон почти полностью. Связь ионная: ${o} заряжен +, ${w} заряжен −.`,m:'Оба металла слабо держат электроны и отдают их в общее облако. Это металлическая связь.'}[t],f?`Пример вещества: ${F(f)}.`:'')},
+ tip(s,g){if(!s.b)return'Выбери второй атом внизу.';const t=bond(s.a,s.b);return`Здесь ${this.BT[t]}, а нужна ${this.BT[g.k]}. Выбери другую пару атомов.`},
+ msg(s){const D='ЭО — электроотрицательность: условная величина, характеризующая способность атомов химического элемента притягивать к себе общие электронные пары.';if(!s.b)return P('Выбери второй атом. Можно взять такой же, как первый.',D);const{a,b}=s,t=bond(a,b),w=EN[a]>EN[b]?a:b,o=w===a?b:a,f=PAIR[[a,b].sort().join('|')];
+  return`<p class="eqs">ЭО(${a}) = ${ru(EN[a])}, ЭО(${b}) = ${ru(EN[b])}</p>`+P(D,{np:'Силы равны, пара стоит посередине. Связь ковалентная неполярная.',p:`Сильнее тянет ${nm(w)}, пара смещена к нему. Связь ковалентная полярная.`,i:`${up(nm(w))} забирает электрон почти полностью. Связь ионная: ${o} заряжен +, ${w} заряжен −.`,m:'Оба металла слабо держат электроны и отдают их в общее облако. Это металлическая связь.'}[t],f?`Пример вещества: ${F(f)}.`:'')},
  ok:(s,g)=>!!s.b&&bond(s.a,s.b)===g.k,
- pic(s){const{a,b}=s,y=170;if(!b)return ball(90,y,46,a,EC[a])+`<circle cx="270" cy="${y}" r="46" fill="none" stroke="#5d80ab" stroke-width="2.5" stroke-dasharray="6 7"/>`+txt(90,y+82,ru(EN[a]),{s:24});
+ pic(s){const{a,b}=s,y=170;if(!b)return ball(90,y,46,a,EC[a])+`<circle cx="270" cy="${y}" r="46" fill="none" stroke="#5d80ab" stroke-width="2.5" stroke-dasharray="6 7"/>`+txt(90,y+82,'ЭО '+ru(EN[a]),{s:22});
   const t=bond(a,b),d=EN[b]-EN[a],x=t==='i'?(d>0?212:148):180+Math.max(-1,Math.min(1,d))*(Math.abs(d)<.3?40:26)*(d?1:0);
   let h=`<path d="M136 ${y}H224" stroke="#5d80ab90" stroke-width="5" ${t==='i'?'stroke-dasharray="3 9"':''}/>`+ball(90,y,46,a,EC[a])+ball(270,y,46,b,EC[b]);
   if(t==='m')for(let i=0;i<8;i++)h+=el(60+i*34,y+(i%2?72:-66),YE,7);else h+=el(x-9,y,PI,9)+el(x+9,y,PI,9);
   const sg=t==='i'?['+','−']:t==='p'?['δ+','δ−']:null;if(sg)h+=txt(90,y-60,d>0?sg[0]:sg[1],{s:28,w:800})+txt(270,y-60,d>0?sg[1]:sg[0],{s:28,w:800});
-  return h+(t==='m'?'':txt(90,y+82,ru(EN[a]),{s:24})+txt(270,y+82,ru(EN[b]),{s:24}))+txt(180,310,'Электроотрицательность',{s:16,w:500})}},
+  return h+(t==='m'?'':txt(90,y+82,'ЭО '+ru(EN[a]),{s:22})+txt(270,y+82,'ЭО '+ru(EN[b]),{s:22}))+txt(180,310,'ЭО — электроотрицательность',{s:16,w:500})}},
 
 ions:{
  start:l=>({i:0,a:1,c:1,k:0,no:''}),
@@ -256,8 +270,10 @@ ions:{
  act(s,x,l){s.no='';if(x[0]==='s')Object.assign(s,{i:+x[1],a:1,c:1,k:0});else if(x==='go'){const[d,t]=this.lim(s,l);if(s.k<Math.min(d,t))s.k++;else s.no=d>t?'Электрон остался, но взять его некому. Добавь атом неметалла.':d<t?'Места ещё есть, но отдавать больше нечего. Добавь атом металла.':'Все электроны уже переданы.'}else{s[x[0]]+=x[1]==='+'?1:-1;s.k=0}},
  fin(s,l){const[d,t]=this.lim(s,l);return d===t&&s.k===d},
  f(s,l){const g=s.a===s.c?s.a:1;return fm(l.pairs[s.i],[s.a/g,s.c/g])},
- ui(s,l){const[m,x]=l.pairs[s.i];return pick('Пара элементов',l.pairs.map((p,i)=>b('s'+i,p.join(' и '),{on:i===s.i})).join(''))+step(`Атомы: ${nm(m)} ${m}`,s.a,'a',1,2,nm(m))+step(`Атомы: ${nm(x)} ${x}`,s.c,'c',1,2,nm(x))+pick('Опыт',b('go','Передать электрон'))},
- msg(s,l){const[m,x]=l.pairs[s.i],[d,t]=this.lim(s,l);if(this.fin(s,l))return`<p class="eqs">${F(this.f(s,l))}</p>`+P(`Готово. ${m} получил заряд ${outer(m)>1?outer(m):''}+, ${x} получил заряд ${8-outer(x)>1?8-outer(x):''}−. Плюсы и минусы сошлись.`);
+ ui(s,l){const[m,x]=l.pairs[s.i];return pk('Пара элементов',l.pairs.map((p,i)=>b('s'+i,p.join(' и '),{on:i===s.i})).join(''))+'<p class="note">Сколько атомов:</p>'+step(`${up(nm(m))} ${m}`,s.a,'a',1,2,nm(m))+step(`${up(nm(x))} ${x}`,s.c,'c',1,2,nm(x))+pick('Опыт',b('go','Передать электрон'))},
+ tip(s,g,l){const i=pairOf(l.pairs,g.f);if(i!==s.i)return`Нажми «${l.pairs[i].join(' и ')}».`;const[m,x]=l.pairs[s.i],[d,t]=this.lim(s,l);
+  return d>t?`Атомы ${gen(nm(m))} отдают ${d} ${pl(d,['электрон','электрона','электронов'])}, а принять могут только ${t}. Добавь атом ${gen(nm(x))}.`:d<t?`Атомы ${gen(nm(x))} могут принять ${t}, а отдать могут только ${d}. Добавь атом ${gen(nm(m))}.`:'Нажми «Передать электрон», пока все электроны не перейдут.'},
+ msg(s,l){const[m,x]=l.pairs[s.i],[d,t]=this.lim(s,l);if(this.fin(s,l))return`<p class="eqs">${F(this.f(s,l))}</p>`+P(`Готово. ${m} получил заряд ${outer(m)>1?outer(m):''}+ и стал катионом, ${x} получил заряд ${8-outer(x)>1?8-outer(x):''}− и стал анионом. Плюсы и минусы сошлись.`,'Ионы — заряженные частицы, которые образуются из атомов в результате отдачи или присоединения электронов. Ионная связь — химическая связь, осуществляемая за счёт электростатического взаимодействия противоположно заряженных ионов.');
   return P(s.no||`Отдать нужно ${d}, принять могут ${t}. Передано: ${s.k}.`)},
  ok(s,g,l){return this.fin(s,l)&&this.f(s,l)===g.f},
  pic(s,l){const[m,x]=l.pairs[s.i],vm=outer(m),vx=outer(x);let h='';const R=58,ys=n=>n===1?[170]:[90,250];
@@ -424,8 +440,9 @@ crystal:{
  start:l=>({f:l.sub[0],a:'',seen:[]}),
  d3:s=>`crystal:${s.f}:${s.a}`,// объёмная сцена из pics3d.js, pic остаётся запасным
  act(s,x){if(x[0]==='f'){s.f=x.slice(1);s.a=''}else{s.a=x;const k=s.f+x;if(!s.seen.includes(k))s.seen.push(k)}},
- ui:(s,l)=>pick('Кристалл',l.sub.map(f=>b('f'+f,`${up(CR[f][0])} ${F(f)}`,{on:f===s.f})).join(''))+pick('Испытание',Object.entries(ACTS).map(([k,t])=>b(k,t,{on:k===s.a})).join('')),
- msg:s=>P(s.a?CO[s.f][s.a]:`${up(CR[s.f][0])}: ${CR[s.f][1]}. Выбери испытание.`),
+ ui:(s,l)=>(l.sub.length>1?pk('Кристалл',l.sub.map(f=>b('f'+f,`${up(CR[f][0])} ${F(f)}`,{on:f===s.f})).join('')):'')+pk('Испытание',Object.entries(ACTS).map(([k,t])=>b(k,t,{on:k===s.a})).join('')),
+ tip(s,g){const[f,a]=g.d.find(([f,a])=>!s.seen.includes(f+a));return s.f!==f?`Нажми «${up(CR[f][0])} ${F(f)}».`:`Нажми «${ACTS[a]}».`},
+ msg:s=>P(`${up(CR[s.f][0])} ${F(s.f)}: ${CR[s.f][1]}.`,s.a?CO[s.f][s.a]:'Выбери испытание.'),
  ok:(s,g)=>g.d.every(([f,a])=>s.seen.includes(f+a)),
  pic(s){const on=s.a==='cur';return lattice(s.f,s.a)+(s.a==='heat'?[120,180,240].map(x=>flame(x,334)).join(''):'')+(on?`<path d="M46 160H20V34H156M314 160H340V34H204" fill="none" stroke="${s.f==='Cu'?AM:'#8ba0bb'}" stroke-width="4"/>`+bulb(180,32,s.f==='Cu'):'')+(s.a==='hit'?`<g transform="rotate(-24 250 40)"><rect x="206" y="12" width="62" height="32" rx="5" fill="#cfd9e3" stroke="#00000040"/><rect x="268" y="22" width="84" height="12" rx="5" fill="#b98a52"/></g>`:'')}},
 
@@ -721,21 +738,21 @@ function redoxHTML(r){const q=r&&r.ok&&redox(r);if(!q)return'';return q.length?`
 for(const k in L){const o=L[k];if(!o.tip||k==='frac')continue;const st=o.start,ac=o.act,ms=o.msg;
  o.start=l=>Object.assign(st.call(o,l),{_d:[],_j:-1,_n:0});
  o.act=function(s,x,l){ac.call(o,s,x,l);s._n++;s._j=-1;l.g.forEach((g,i)=>{if(!s._d[i]&&o.ok(s,g,l)){s._d[i]=1;s._j=i}})};
- o.msg=function(s,l){const n=l.g.findIndex((g,i)=>!s._d?.[i]);let t=n<0?'Все шаги сделаны!':o.tip(s,l.g[n],l)||'';if(n>=0&&s._j>=0)t=`Шаг ${s._j+1} сделан! ${t}`;return(t?`<p><b>${t}</b></p>`:'')+ms.call(o,s,l)}}
+ o.msg=function(s,l){const n=l.g.findIndex((g,i)=>!s._d?.[i]);let t=n<0?'Все шаги сделаны!':o.tip(s,l.g[n],l)||'';if(n>=0&&s._j>=0)t=`Шаг ${s._j+1} сделан! `+(/^(Нажми|Выбери|Насыпь|Сыпь|Добавь|Подбери|Теперь)/.test(t)?t:`Переходи к шагу ${n+1}.`);return(t?`<p><b>${t}</b></p>`:'')+ms.call(o,s,l)}}
 
 // ---------- светлое поле под рисунком: где предмет стоит, внизу стол (край стола на этой высоте) ----------
 const TABLE={weigh:262,gas:292,stoich:262,hbal:262,sol:250,cur:262,corr:262,homo:270,tit:276,fly:300,rate:262,eqm:262,conc:262,cell:262,melt:240,ebal:262,fert:262,states:290,crystal:296,elem:268,heat:270};
 // объёмные сцены тренажёров: d3(состояние, урок) → имя сцены из toy.js; плоский pic остаётся запасным
 {const j=(...a)=>a.join('|'),C=f=>Chem.info(f)?.col||'#cfd9e2',D3={
  frac(s,l){const{e,c,m,t,f}=this.calc(s,l),N=this.now(s,l);if(!f)return'';return'frac3:'+j(e.join(','),c.join(','),e.map(x=>ru(AR[x])).join(';'),m.map(x=>pc(x/t)).join(';'),N&&N.set===s.i&&N.g.p!=null?N.g.p:'')},
- weigh:s=>'weigh3:'+j(s.f,s.m,C(s.f),s.m?ru(s.m/M(s.f))+' моль':''),
- gas:s=>'gas3:'+j(s.f,s.n,GC[s.f]||'#9aa9bb',M(s.f)<29?1:0,ru(s.n*VM)),
- stoich(s,l){const c=this.calc(s,l),it=s.go?[[c.pf,c.pm,'получилось'],...[[c.x,c.la],[c.y,c.lb]].filter(q=>q[1]>1e-6).map(q=>[...q,'избыток'])]:[[c.x,s.m[0],''],[c.y,s.m[1],'']];return'bars3:'+it.map(([f,m,t])=>[Pics.sub(f)+(t?', '+t:''),ru(m)+' г',m,f==='H2'?'#ffffff':f==='H2O'?'#4fb3ee':C(f)].join('~')).join(';')},
- atom:s=>'atom3:'+j(s.p,s.n,layers(s.e).join(','),''),
- shells(s){const k=Math.max(1,s.a.filter(Boolean).length);return'atom3:'+j(0,0,s.a.slice(0,k).join(','),s.f)},
+ weigh:s=>'weigh3:'+j(s.f,s.m,C(s.f),s.m?'n '+appr(s.m/M(s.f))+' моль':''),
+ gas:s=>'gas3:'+j(s.f,s.n,GC[s.f]||'#9aa9bb',M(s.f)<29?1:0,'V = '+ru(s.n*VM)+' дм³',s.n?`n = ${ru(s.n)} моль, m = ${ru(s.n*M(s.f))} г`:''),
+ stoich(s,l){const c=this.calc(s,l),it=s.go?[[c.pf,c.pm,'получилось'],...[[c.x,c.la],[c.y,c.lb]].filter(q=>q[1]>1e-6).map(q=>[...q,'избыток'])]:[[c.x,s.m[0],''],[c.y,s.m[1],'']];return'bars3:'+it.map(([f,m,t])=>[Pics.sub(f)+(t?', '+t:''),'m = '+ru(m)+' г',m,f==='H2'?'#ffffff':f==='H2O'?'#4fb3ee':C(f)].join('~')).join(';')},
+ atom:s=>'atom3:'+j(s.p,s.n,layers(s.e).join(','),'',`протонов ${s.p}, нейтронов ${s.n}, электронов ${s.e}`),
+ shells(s){const k=Math.max(1,s.a.filter(Boolean).length);return'atom3:'+j(0,0,s.a.slice(0,k).join(','),s.f,'электроны по уровням: '+s.a.slice(0,k).join(', '))},
  pairs(s){return'pairs3:'+j(s.f,s.k,outer(s.f),this.need(s.f))},
- pull:s=>'pull3:'+j(s.a,s.b||'',s.b?bond(s.a,s.b):'',s.b?EN[s.b]-EN[s.a]:0,EN[s.a],s.b?EN[s.b]:''),
- ions(s,l){const[m,x]=l.pairs[s.i];return'give3:'+j(m,x,s.a,s.c,s.k,outer(m),outer(x))},
+ pull(s){return'pull3:'+j(s.a,s.b||'',s.b?bond(s.a,s.b):'',s.b?EN[s.b]-EN[s.a]:0,EN[s.a],s.b?EN[s.b]:'',s.b?up(this.BT[bond(s.a,s.b)]):'')},
+ ions(s,l){const[m,x]=l.pairs[s.i];return'give3:'+j(m,x,s.a,s.c,s.k,outer(m),outer(x),`передано электронов: ${s.k}`)},
  sol(s){const c=this.c(s);return'sol3:'+j(s.w,Math.round(c.p),Math.round(c.rest))},
  cur(s){const v=s.f?this.V[s.f]:null;return'cur3:'+j(v?.[1]||0,s.f==='sd'?1:0,s.f?1:0)},
  ionq(s,l){const c=this.sp(s,l),f=q=>q.map(([n,g,z])=>{const k=g+':'+z;return(z?this.pl(k):Pics.sub(g))+(z&&s.x.includes(k)?'*':'')}).join(',');return'ionq3:'+f(c.L)+'>'+f(c.R)},
