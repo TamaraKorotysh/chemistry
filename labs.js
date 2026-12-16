@@ -54,6 +54,8 @@ const outer=s=>layers(Z(s)).at(-1);
 // ---------- кирпичики кнопок и рисунков ----------
 const b=(x,t,o={})=>`<button data-x="${x}" ${o.on!=null?`aria-pressed="${o.on}"`:''} ${o.off?'disabled':''} ${o.l?`aria-label="${o.l}"`:''}>${t}</button>`;
 const pick=(label,items)=>`<div class="ctl pick" role="group" aria-label="${label}">${items}</div>`;
+// группа кнопок с подписью сверху: видно, что выбирает каждая группа
+const pk=(t,items)=>`<p class="note">${t}:</p>`+pick(t,items);
 const step=(t,v,k,lo,hi,l)=>`<div class="stp"><span>${t}</span>${b(k+'-','−',{off:v<=lo,l:'Меньше: '+l})}<b>${v}</b>${b(k+'+','+',{off:v>=hi,l:'Больше: '+l})}</div>`;
 const P=(...a)=>a.filter(Boolean).map(x=>`<p>${x}</p>`).join('');
 const txt=(x,y,s,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" font-size="${o.s||18}" font-weight="${o.w||600}" fill="${Pics.ink(o.c)}">${s}</text>`;
@@ -91,7 +93,9 @@ const flame=(x,y)=>`<g class="flm" style="transform-origin:${x}px ${y}px"><path 
 
 const OXN={H2O:'вода',H2O2:'пероксид водорода',FeO:'оксид железа(II)',Fe2O3:'оксид железа(III)',Fe3O4:'железная окалина'};
 // названия для тренажёра долей: «водород и кислород», «атомов водорода», 0,111 и 11,1 %
-const setNm=e=>e.map(x=>up(nm(x))).join(' и ').replace(/ и (.)/,(_,c)=>' и '+c.toLowerCase()),gen=w=>w.replace(/о$/,'')+'а',pc=x=>ru(Math.round(x*1000)/10),w3=x=>{const r=Math.round(x*1000)/1000;return(near(x,r)?'= ':'≈ ')+String(r).replace('.',',')};
+const setNm=e=>e.map(x=>up(nm(x))).join(' и ').replace(/ и (.)/,(_,c)=>' и '+c.toLowerCase()),gen=w=>/а$/.test(w)?w.slice(0,-1)+'ы':/ий$/.test(w)?w.slice(0,-1)+'я':/ь$/.test(w)?w.slice(0,-1)+'и':w.replace(/о$/,'')+'а',pc=x=>ru(Math.round(x*1000)/10),w3=x=>{const r=Math.round(x*1000)/1000;return(near(x,r)?'= ':'≈ ')+String(r).replace('.',',')};
+// какая пара элементов из списка нужна для формулы
+const pairOf=(ps,f)=>{const k=Object.keys(Chem.atoms(f)).sort().join();return ps.findIndex(p=>[...p].sort().join()===k)};
 const fm=(e,c)=>e.map((x,i)=>c[i]?x+(c[i]>1?c[i]:''):'').join('');
 const EN={H:2.2,S:2.6,Cl:3.2,O:3.4,Na:.9,K:.8}; // электроотрицательность по Полингу, округлена до десятых
 const PAIR={'H|H':'H2','O|O':'O2','Cl|Cl':'Cl2','H|O':'H2O','Cl|H':'HCl','H|S':'H2S','Cl|Na':'NaCl','Cl|K':'KCl','Na|O':'Na2O','K|O':'K2O','Na|S':'Na2S','K|S':'K2S','H|Na':'NaH','H|K':'KH','O|S':'SO2','Cl|O':'Cl2O','Cl|S':'SCl2','S|S':'S8'};
@@ -210,6 +214,7 @@ table:{
   return`<div class="ptab" role="group" aria-label="Первые 20 элементов">${['I','II','III','IV','V','VI','VII','VIII'].map((g,i)=>`<span style="grid-area:1/${i+2}">${g}А</span>`).join('')}${[1,2,3,4].map(i=>`<span style="grid-area:${i+1}/1">${i}</span>`).join('')}${h.join('')}</div><p class="note">Жёлтым отмечены металлы. Слева номер периода, сверху группа.</p>`},
  msg(s,d){const e=EL[s.z-1],l=layers(s.z);if(d?.easy)return`<p class="eqs">${e[0]}, ${e[1]}</p>`+P(`Номер в таблице: ${s.z}. ${METAL.includes(e[0])?'Это металл.':'Это неметалл.'}`);return`<p class="eqs">${e[0]}, ${e[1]}, № ${s.z}</p>`+P(`${l.length} ${pl(l.length,['слой','слоя','слоёв'])}, на внешнем ${l.at(-1)} ${pl(l.at(-1),['электрон','электрона','электронов'])}. Всего: ${l.join(', ')}.`)},
  ok:(s,g)=>s.z===g.z,
+ tip(s,g){if(!s._n)return'Нажми на клетку в таблице.';const e=EL[s.z-1];return`Это ${e[1]} ${e[0]}. Попробуй другую клетку.`},
  d3:(s,d)=>d?.easy&&`el:${EL[s.z-1][0]}:${up(EL[s.z-1][1])}`,
  pic:(s,d)=>d?.easy?Pics.ball(180,150,EL[s.z-1][0],4)+Pics.T(180,306,up(EL[s.z-1][1]),{s:30,w:900}):atomPic(180,172,150,0,0,layers(s.z),{sym:EL[s.z-1][0]})},
 
@@ -262,29 +267,42 @@ ions:{
   return h+`<path d="M162 170H196M188 161L198 170L188 179" stroke="#e0356f" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}},
 
 build:{
- K:['H2','O2','N2','O3','H2O','CO2','CO','CH4','NH3','SO2','SO3','H2S','P4','HCl'],
- start:l=>({n:Object.fromEntries(l.atoms.map(a=>[a,0]))}),
- act(s,x){s.n[x.slice(0,-1)]+=x.at(-1)==='+'?1:-1},
- f(s){const on=Object.entries(s.n).filter(e=>e[1]).map(e=>e.join('')).sort().join();return this.K.find(f=>Object.entries(Chem.atoms(f)).map(e=>e.join('')).sort().join()===on)},
- ui:(s,l)=>l.atoms.map(a=>step(up(nm(a))+' '+a+(l.mass?`, масса ${AR[a]}`:''),s.n[a],a,0,4,nm(a))).join(''),
- msg(s,l){const f=this.f(s),on=Object.entries(s.n).filter(e=>e[1]),m=on.reduce((q,[a,k])=>q+AR[a]*k,0);if(!on.length)return P('Пока пусто. Добавь атомы кнопкой «+».');
-  return(f?`<p class="eqs">${F(f)}, ${Pics.NM[f]}</p>`:P('Такой молекулы в нашем наборе нет. Попробуй другое число атомов.'))+(l.mass?P(`Масса: ${on.map(([a,k])=>k>1?`${k} · ${AR[a]}`:AR[a]).join(' + ')} = ${m}`):'')},
- ok(s,g){return this.f(s)===g.f},
- d3(s){const f=this.f(s);return f&&Pics3D.has('mols:'+f)?'mols:'+f:'free:'+Object.entries(s.n).flatMap(([e,k])=>Array(k).fill(e)).join()},
- pic(s){const f=this.f(s);if(f)return Pics.mol(f,180,160,2.1)+Pics.T(180,300,Pics.sub(f),{s:34,w:900});const a=Object.entries(s.n).flatMap(([e,k])=>Array(k).fill(e));return a.length?a.map((e,i)=>Pics.ball(66+(i%4)*76,76+Math.floor(i/4)*82,e,1.15)).join(''):Pics.T(180,170,'Здесь появится молекула',{s:20,c:'#cfe0f5',w:600})}},
+ // только настоящие вещества: карточки из sub, у каждой молекулы видно, из каких атомов она состоит
+ start:l=>({f:null}),
+ act(s,x){s.f=x.slice(1)},
+ ui:(s,l)=>pk('Выбери вещество',l.sub.map(f=>b('f'+f,F(f),{on:f===s.f,l:f})).join('')),
+ at:f=>Object.entries(Chem.atoms(f)).map(([e,k])=>`${k} ${pl(k,['атом','атома','атомов'])} ${gen(nm(e))} ${e}`).join(' и '),
+ tip(s,g,l){if(!s.f)return'Нажми на вещество внизу.';if(l.g.some((q,i)=>s._d[i]&&q.f===s.f))return`Теперь нажми на ${F(g.f)}.`;return`Это ${Pics.NM[s.f]} ${F(s.f)}, а нужно ${F(g.f)}. Нажми на другое вещество.`},
+ msg(s,l){const f=s.f;if(!f)return P(l.mass?'Увидишь, из каких атомов состоит молекула и чему равна её относительная молекулярная масса.':'Увидишь, из каких атомов состоит молекула.');
+  const a=Object.entries(Chem.atoms(f)),t=a.reduce((q,[e,k])=>q+AR[e]*k,0);
+  return`<p class="eqs">${F(f)} — ${Pics.NM[f]}</p>`+P(`В молекуле ${this.at(f)}.`+(a.some(([,k])=>k>1)?' Маленькая цифра справа внизу — индекс: она показывает, сколько таких атомов в молекуле.':''),
+   l.mass&&'Ar — относительная атомная масса: показывает, во сколько раз масса атома данного химического элемента больше 1/12 части массы атома углерода.<br>'+a.map(([e])=>`Ar(${e}) = ${AR[e]}`).join(', ')+'.',
+   l.mass&&'Mr — относительная молекулярная масса: показывает, во сколько раз масса одной молекулы вещества больше 1/12 части массы атома углерода. Она равна сумме относительных атомных масс всех химических элементов с учётом числа их атомов в молекуле.<br>'+F(`Mr(${f}) = ${a.map(([e,k])=>(k>1?k+' · ':'')+`Ar(${e})`).join(' + ')} = ${a.map(([e,k])=>(k>1?k+' · ':'')+AR[e]).join(' + ')} = ${t}`)+'.')},
+ ok(s,g){return s.f===g.f},
+ d3(s,l){return s.f?(l.mass?'mrf:':'mols:')+s.f:''},
+ pic(s,l){const f=s.f;if(!f)return Pics.T(180,160,'Выбери вещество',{s:24,w:800})+Pics.T(180,192,'и увидишь его молекулу',{s:16});const a=Object.entries(Chem.atoms(f));
+  return Pics.mol(f,180,150,2.1)+Pics.T(180,280,Pics.sub(f)+' — '+Pics.NM[f],{s:26,w:900})+Pics.T(180,314,l.mass?'Mr = '+a.reduce((q,[e,k])=>q+AR[e]*k,0):a.map(([e,k])=>`${e}: ${k}`).join(', '),{s:20})}},
 
 val:{
- V:{H:1,O:2,Mg:2,Al:3,C:4,Na:1,N:3},
+ V:{H:1,O:2,Mg:2,Al:3,C:4,Na:1,N:3},R:['','I','II','III','IV'],
  start:()=>({i:0,a:1,c:1}),
  act(s,x){if(x[0]==='s')Object.assign(s,{i:+x[1],a:1,c:1});else s[x[0]]+=x[1]==='+'?1:-1},
  h(s,l){const[p,q]=l.pairs[s.i];return[s.a*this.V[p],s.c*this.V[q]]},
+ // во сколько раз можно уменьшить числа атомов: формулу пишут с наименьшими числами
+ k(s){let a=s.a,c=s.c;while(c){[a,c]=[c,a%c]}return a},
  f(s,l){return fm(l.pairs[s.i],[s.a,s.c])},
- ui:(s,l)=>pick('Пара элементов',l.pairs.map((p,i)=>b('s'+i,p.map(nm).map((x,k)=>k?x:up(x)).join(' и '),{on:i===s.i})).join(''))+l.pairs[s.i].map((e,k)=>step(`Атомы: ${nm(e)} ${e}`,k?s.c:s.a,k?'c':'a',1,4,nm(e))).join(''),
- msg(s,l){const[x,y]=this.h(s,l),[p,q]=l.pairs[s.i];return x===y?`<p class="eqs">${F(this.f(s,l))}</p>`+P(`Все руки заняты: слева ${x} и справа ${y}.`):P(`Рук у атомов ${p}: ${x}. Рук у атомов ${q}: ${y}. ${x>y?'Слева остались свободные.':'Справа остались свободные.'}`)},
+ pn:p=>p.map(nm).map((x,k)=>k?x:up(x)).join(' и '),
+ ui(s,l){return pk('Какие атомы соединить',l.pairs.map((p,i)=>b('s'+i,this.pn(p),{on:i===s.i})).join(''))+'<p class="note">Сколько атомов взять:</p>'+l.pairs[s.i].map((e,k)=>step(`${up(nm(e))} ${e}, валентность ${this.R[this.V[e]]}`,k?s.c:s.a,k?'c':'a',1,4,nm(e))).join('')},
+ tip(s,g,l){const i=pairOf(l.pairs,g.f);if(i!==s.i)return`Нажми «${this.pn(l.pairs[i])}».`;
+  const[x,y]=this.h(s,l),[p,q]=l.pairs[s.i],k=this.k(s);if(x===y)return k>1?`Руки заняты, но числа атомов можно уменьшить в ${k} ${pl(k,['раз','раза','раз'])}. Формулу пишут с наименьшими числами.`:'';
+  return x<y?`У ${gen(nm(q))} остались свободные руки. Добавь атом ${gen(nm(p))} или убери атом ${gen(nm(q))}.`:`У ${gen(nm(p))} остались свободные руки. Добавь атом ${gen(nm(q))} или убери атом ${gen(nm(p))}.`},
+ msg(s,l){const[x,y]=this.h(s,l),[p,q]=l.pairs[s.i],R=this.R,V=this.V,k=this.k(s);
+  return(x===y&&k===1?`<p class="eqs">${F(this.f(s,l))}</p>`:'')+P('Валентность — мера способности атомов данного химического элемента соединяться с другими атомами. Её пишут римской цифрой. Простыми словами: сколько «рук» у атома.',
+   `Общее число единиц валентности одного элемента равно общему числу единиц валентности другого:<br>${p}: ${R[V[p]]} · ${s.a} = ${x}, ${q}: ${R[V[q]]} · ${s.c} = ${y}.`+(x===y?k>1?' Поровну, но числа атомов можно уменьшить.':' Поровну: все руки заняты.':` Не поровну: ${x}`+(x<y?' меньше ':' больше ')+`${y}.`))},
  ok(s,g,l){const[x,y]=this.h(s,l);return x===y&&this.f(s,l)===g.f},
  d3:(s,l)=>`val:${l.pairs[s.i].join(':')}:${s.a}:${s.c}`,
- pic(s,l){const[p,q]=l.pairs[s.i],[x,y]=this.h(s,l),col=(e,n,X)=>Array.from({length:n},(_,i)=>{const k=n>3?.62:n>2?.78:n>1?.95:1.3,Y=24+250*(i+.5)/n;return`<g transform="translate(${X} ${Y}) scale(${k})">${Pics.at(e,0,0,this.V[e])}</g>`}).join('');
-  return col(p,s.a,94)+col(q,s.c,266)+`<rect x="156" y="122" width="48" height="48" rx="24" fill="${x===y?'#7be08f':'#ffffffc0'}"/>`+Pics.T(180,155,x===y?'=':'≠',{s:30,w:900,c:x===y?'#12203c':''})+Pics.T(94,312,`рук ${x}`,{s:21})+Pics.T(266,312,`рук ${y}`,{s:21})}},
+ pic(s,l){const[p,q]=l.pairs[s.i],[x,y]=this.h(s,l),R=this.R,col=(e,n,X)=>Array.from({length:n},(_,i)=>{const k=n>3?.62:n>2?.78:n>1?.95:1.3,Y=24+236*(i+.5)/n;return`<g transform="translate(${X} ${Y}) scale(${k})">${Pics.at(e,0,0,this.V[e])}</g>`}).join('');
+  return col(p,s.a,94)+col(q,s.c,266)+`<rect x="156" y="118" width="48" height="48" rx="24" fill="${x===y?'#7be08f':'#ffffffc0'}"/>`+Pics.T(180,151,x===y?'=':'≠',{s:30,w:900,c:x===y?'#12203c':''})+Pics.T(94,300,`${R[this.V[p]]} · ${s.a} = ${x}`,{s:21})+Pics.T(266,300,`${R[this.V[q]]} · ${s.c} = ${y}`,{s:21})+Pics.T(180,330,'единиц валентности',{s:15,w:600})}},
 
 bal:{
  start:l=>({i:0,k:Array(l.eq[0].split(/[+=]/).length).fill(1)}),
@@ -292,28 +310,38 @@ bal:{
  act(s,x,l){if(x[0]==='s'){s.i=+x[1];s.k=Array(l.eq[s.i].split(/[+=]/).length).fill(1)}else s.k[+x[0]]+=x[1]==='+'?1:-1},
  cnt(s,l){const q=this.q(s,l),o={};q.all.forEach((f,i)=>{for(const[e,n]of Object.entries(Chem.atoms(f)))(o[e]??=[0,0])[i<q.l.length?0:1]+=n*s.k[i]});return o},
  eq(s,l){const q=this.q(s,l),w=(f,i)=>(s.k[i]>1?s.k[i]:'')+f;return q.l.map((f,i)=>w(f,i)).join('+')+'='+q.r.map((f,i)=>w(f,i+q.l.length)).join('+')},
- ui(s,l){const q=this.q(s,l);return(l.eq.length>1?pick('Уравнение',l.eq.map((e,i)=>b('s'+i,`${i+1}`,{on:i===s.i,l:'Уравнение '+(i+1)})).join('')):'')+q.all.map((f,i)=>step(`Сколько ${F(f)}`,s.k[i],i,1,4,f)).join('')},
- msg(s,l){const c=this.cnt(s,l),e=this.eq(s,l).split('=');return`<p class="eqs">${e.map(x=>F(x.replace(/\+/g,' + '))).join(' → ')}</p>`+P(Object.entries(c).map(([a,[x,y]])=>`${up(nm(a))}: слева ${x}, справа ${y}${x===y?' ✓':''}`).join('<br>'),this.bal(s,l)?'Атомов поровну. Уравнение готово.':'')},
+ ui(s,l){const q=this.q(s,l);return(l.eq.length>1?pk('Уравнение',l.eq.map((e,i)=>b('s'+i,`${i+1}`,{on:i===s.i,l:'Уравнение '+(i+1)})).join('')):'')+'<p class="note">Коэффициенты:</p>'+q.all.map((f,i)=>step(`Перед ${F(f)}`,s.k[i],i,1,4,'коэффициент перед '+f)).join('')},
+ // наименьшие коэффициенты: общий делитель больше 1 — можно уменьшить
+ dv(s){let a=0;for(let x of s.k){let b_=a;while(x){[b_,x]=[x,b_%x]}a=b_}return a},
+ tip(s,g,l){if(s.i!==g.r)return`Нажми «${g.r+1}» под словом «Уравнение».`;const o=Object.entries(this.cnt(s,l)).find(([,[x,y]])=>x!==y);
+  if(o){const[a,[x,y]]=o;return`Атомов ${gen(nm(a))} ${a}: слева ${x}, справа ${y}. Увеличь коэффициент там, где их меньше.`}return this.dv(s)>1?'Атомов поровну, но все коэффициенты можно уменьшить. Их пишут наименьшими.':''},
+ msg(s,l){const c=this.cnt(s,l),e=this.eq(s,l).split('='),ok=this.bal(s,l)&&this.dv(s)===1,eq=!l.arr&&ok;
+  return`<p class="eqs">${e.map(x=>F(x.replace(/\+/g,' + '))).join(eq?' = ':' → ')}</p>`+P(Object.entries(c).map(([a,[x,y]])=>`${up(nm(a))} ${a}: слева ${x}, справа ${y}${x===y?' ✓':''}`).join('<br>'),
+   'Коэффициент — число перед формулой: показывает число частиц (молекул или атомов). Коэффициент «1» не пишут.',
+   l.arr?(ok?'Атомов поровну. Уравнение готово.':''):ok?'Атомов каждого элемента слева и справа поровну. Стрелку заменили знаком «=»: схема стала уравнением реакции.':'Пока атомов не поровну, это схема реакции: в ней стрелка «→».')},
  bal(s,l){return Object.values(this.cnt(s,l)).every(([x,y])=>x===y)},
- ok(s,g,l){return s.i===g.r&&this.bal(s,l)&&Math.min(...s.k)===1},
+ ok(s,g,l){return s.i===g.r&&this.bal(s,l)&&this.dv(s)===1},
  d3(s,l){return'rx:'+this.eq(s,l)},
  pic(s,l){return Pics.draw('rx:'+this.eq(s,l))}},
 
 hbal:{
  start:l=>({f:l.els[0],n:0}),
  act(s,x){if(x[0]==='f'){s.f=x.slice(1);s.n=0}else s.n=Math.max(0,s.n+ +x)},
- ui:(s,l)=>pick('Что взвешиваем',l.els.map(f=>b('f'+f,`Атом: ${nm(f)} ${f}`,{on:f===s.f})).join(''))+pick('Атомы водорода',[-1,1,4].map(d=>b(d,(d>0?'+':'−')+Math.abs(d)+' H',{off:d<0?!s.n:s.n>=20})).join('')),
- msg(s){const m=AR[s.f];return s.n===m?`<p class="eqs">Ar(${s.f}) = ${m}</p>`+P(`Весы замерли. Один атом ${s.f} весит как ${m} ${pl(m,['атом','атома','атомов'])} водорода.`):P(s.n<m?`Водорода ${s.n}. Чаша с атомом ${s.f} всё ещё тяжелее.`:`Водорода ${s.n}. Это уже слишком много.`)},
+ ui:(s,l)=>pk('Что положить на левую чашу',l.els.map(f=>b('f'+f,`Атом: ${nm(f)} ${f}`,{on:f===s.f})).join(''))+pk('Атомы водорода на правую чашу',[-1,1,4].map(d=>b(d,(d>0?'+':'−')+Math.abs(d)+'&nbsp;H',{off:d<0?!s.n:s.n>=20,l:(d>0?'Добавить ':'Убрать ')+Math.abs(d)+' '+pl(Math.abs(d),['атом','атома','атомов'])+' водорода'})).join('')),
+ tip(s,g){const m=AR[g.f];if(s.f!==g.f)return`Нажми «Атом: ${nm(g.f)} ${g.f}».`;return s.n<m?`Атом ${gen(nm(g.f))} тяжелее. Добавь атомы водорода: «+1&nbsp;H» или «+4&nbsp;H».`:`Водорода слишком много. Убери лишние: «−1&nbsp;H».`},
+ msg(s){const m=AR[s.f],k=pl(s.n,['атом','атома','атомов']);return s.n===m?`<p class="eqs">Ar(${s.f}) = ${m}</p>`+P('Ar — относительная атомная масса: показывает, во сколько раз масса атома данного химического элемента больше 1/12 части массы атома углерода.',`Атом водорода весит почти столько же, сколько 1/12 часть атома углерода, поэтому Ar(H) = 1. Весы замерли: один атом ${gen(nm(s.f))} весит как ${m} ${pl(m,['атом','атома','атомов'])} водорода.`)
+  :P(`На правой чаше ${s.n} ${k} водорода.`+(s.n<m?` Атом ${gen(nm(s.f))} всё ещё тяжелее.`:' Это уже больше, чем весит атом '+gen(nm(s.f))+'.'))},
  ok:(s,g)=>s.f===g.f&&s.n===AR[g.f],
  d3:s=>`hbal:${s.f}:${s.n}:${AR[s.f]}`,
  pic(s){const d=Math.max(-1,Math.min(1,(s.n-AR[s.f])/AR[s.f]))*34,pan=(x,y)=>`<path d="M${x} ${y-92}L${x-52} ${y}M${x} ${y-92}L${x+52} ${y}" stroke="#5d80ab" stroke-width="2.5"/><path d="M${x-58} ${y}H${x+58}Q${x+48} ${y+28} ${x} ${y+28}Q${x-48} ${y+28} ${x-58} ${y}Z" fill="#b9cbe0"/>`,yl=198-d,yr=198+d;
-  return`<path d="M180 92V300M122 304H238" stroke="#5d80ab" stroke-width="9" stroke-linecap="round"/><path d="M84 ${yl-92}L276 ${yr-92}" stroke="#5d80ab" stroke-width="8" stroke-linecap="round"/><circle cx="180" cy="106" r="12" fill="#ffd447"/>`+pan(84,yl)+pan(276,yr)+Pics.ball(84,yl-29,s.f,1.15)+Array.from({length:s.n},(_,i)=>Pics.ball(240+(i%7)*12,yr-8-Math.floor(i/7)*14,'H',.42,0)).join('')+Pics.T(276,58,`H: ${s.n}`,{s:24})}},
+  return`<path d="M180 92V300M122 304H238" stroke="#5d80ab" stroke-width="9" stroke-linecap="round"/><path d="M84 ${yl-92}L276 ${yr-92}" stroke="#5d80ab" stroke-width="8" stroke-linecap="round"/><circle cx="180" cy="106" r="12" fill="#ffd447"/>`+pan(84,yl)+pan(276,yr)+Pics.ball(84,yl-29,s.f,1.15)+Array.from({length:s.n},(_,i)=>Pics.ball(240+(i%7)*12,yr-8-Math.floor(i/7)*14,'H',.42,0)).join('')+Pics.T(84,44,`1 атом ${s.f}`,{s:20})+Pics.T(276,44,`атомов H: ${s.n}`,{s:20})+(s.n===AR[s.f]?Pics.T(180,334,`Ar(${s.f}) = ${AR[s.f]}`,{s:22,w:900}):'')}},
 
 states:{
  start:()=>({a:'вода',seen:[]}),
  A:{'лёд':['Заморозить','Молекулы встали ровными рядами и только дрожат на месте. Это лёд, тот же H2O.'],'вода':['Оставить в комнате','Молекулы рядом, но скользят друг мимо друга. Вода течёт.'],'пар':['Вскипятить','Молекулы разлетелись далеко друг от друга. Это пар, и его не видно.']},
  act(s,x){s.a=x;if(!s.seen.includes(x))s.seen.push(x)},
- ui(s){return pick('Что сделать с водой',Object.entries(this.A).map(([k,[t]])=>b(k,t,{on:s.a===k&&s.seen.length>0})).join(''))},
+ ui(s){return pk('Что сделать с водой',Object.entries(this.A).map(([k,[t]])=>b(k,t,{on:s.a===k&&s.seen.length>0})).join(''))},
+ tip(s,g){const x=g.d.find(x=>!s.seen.includes(x));return x?`Нажми «${this.A[x][0]}».`:''},
  msg(s){return P(s.seen.length?F(this.A[s.a][1]):'Перед тобой вода. Попробуй её заморозить и вскипятить.')},
  ok:(s,g)=>g.d.every(x=>s.seen.includes(x)),
  d3:s=>'st1:'+s.a,
@@ -687,6 +715,13 @@ function redox(r){const L_={},out=[];for(const[,f]of r.l){const o=ox(f);if(!o)re
   for(const[n,f]of r.l){const a=Chem.atoms(f),[e]=Object.keys(a);if(Object.keys(a).length>1||out.some(x=>x[0]===e))continue;const v=[...new Set(r.p.map(x=>ox(x[1])[e]).filter(x=>x!=null))];if(v.length===1&&v[0])out.push([e,0,v[0],Math.abs(v[0])*n*a[e]])}return out}
 const sg=x=>x>0?'+'+x:x<0?'−'+-x:'0';
 function redoxHTML(r){const q=r&&r.ok&&redox(r);if(!q)return'';return q.length?`<ul class="obs">${q.sort((a,b)=>(b[2]-b[1])-(a[2]-a[1])).map(([e,a,b])=>`<li><b>${e}: ${sg(a)} → ${sg(b)}.</b> ${b>a?'Отдаёт электроны, это восстановитель.':'Принимает электроны, это окислитель.'}</li>`).join('')}</ul>`:'<ul class="obs"><li>Степени окисления не изменились: электроны никто не отдавал.</li></ul>'}
+
+// ---------- подсказка сверху: что сделать дальше ----------
+// тренажёр сам помнит сделанные шаги (s._d), только что сделанный (s._j) и число нажатий (s._n); tip(s, шаг, урок) говорит, что нажать для первого несделанного шага
+for(const k in L){const o=L[k];if(!o.tip||k==='frac')continue;const st=o.start,ac=o.act,ms=o.msg;
+ o.start=l=>Object.assign(st.call(o,l),{_d:[],_j:-1,_n:0});
+ o.act=function(s,x,l){ac.call(o,s,x,l);s._n++;s._j=-1;l.g.forEach((g,i)=>{if(!s._d[i]&&o.ok(s,g,l)){s._d[i]=1;s._j=i}})};
+ o.msg=function(s,l){const n=l.g.findIndex((g,i)=>!s._d?.[i]);let t=n<0?'Все шаги сделаны!':o.tip(s,l.g[n],l)||'';if(n>=0&&s._j>=0)t=`Шаг ${s._j+1} сделан! ${t}`;return(t?`<p><b>${t}</b></p>`:'')+ms.call(o,s,l)}}
 
 // ---------- светлое поле под рисунком: где предмет стоит, внизу стол (край стола на этой высоте) ----------
 const TABLE={weigh:262,gas:292,stoich:262,hbal:262,sol:250,cur:262,corr:262,homo:270,tit:276,fly:300,rate:262,eqm:262,conc:262,cell:262,melt:240,ebal:262,fert:262,states:290,crystal:296,elem:268,heat:270};
