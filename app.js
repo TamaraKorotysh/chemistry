@@ -26,7 +26,7 @@ function eqHTML(r){
   const gasIn=r.l.some(x=>info(x[1]).st==='g'),dry=!r.aq;
   const s=(q,p)=>q.filter(x=>x[1]!==r.cat).map(([n,f])=>{let m='';if(p){const st=info(f).st;if((st==='g'||f==='HCl'&&dry)&&!gasIn&&!r.quiet?.includes(f))m='↑';else if(st==='s'&&r.aq)m='↓'}return`<span>${num(n)}${F(f)}${m}</span>`}).join(' + ');
   // знак как в учебниках: «=», у органических реакций 10 класса (Колевич) — «→»
-  const org=L?.gr===10&&[...r.l,...r.p].some(x=>EX[x[1]]||/C\d*H/.test(x[1]));
+  const org=L?.gr===10&&[...r.l,...r.p].some(x=>EX[x[1]]?.k==='org'||/C\d*H/.test(x[1]));
   return s(r.l)+' '+(r.rev?'⇄':org?'→':'=')+' '+s(r.p,1);
 }
 const ionHTML=s=>s.map(([n,f,z])=>`<span style="white-space:nowrap">${num(n)}${F(f)}${z?`<sup>${Math.abs(z)>1?Math.abs(z):''}${z>0?'+':'−'}</sup>`:''}</span>`).join(' + ');
