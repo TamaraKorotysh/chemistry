@@ -2,7 +2,7 @@
    Опыт: start(урок) → состояние; act(состояние, команда, урок) меняет его; ui(состояние, урок) → кнопки;
    msg(состояние, урок) → что видно; ok(состояние, условие, урок) → выполнен ли шаг; pic(состояние, урок) → SVG 360×340.
    Кнопки опыта несут команду в data-x.
-   frac    доли элементов   sets наборы элементов; условие f формула
+   frac    доли элементов   sets наборы элементов, sub настоящие вещества каждого набора; условие f формула, p нужная доля первого элемента в %
    weigh   весы             sub вещества, by шаги в граммах; условие f, n моль
    gas     шары             sub газы; условие f, n моль
    stoich  без остатка      rx [a, b, масса a, масса b]; условие r номер реакции, m масса продукта
@@ -122,34 +122,35 @@ function lattice(f,a){
 
 const L={
 frac:{
- // каждый атом — грузик со своей Ar; полоска массы делится на части, w — какая часть у элемента
- start:l=>({i:0,c:[1,1],d:[]}),
- act(s,x,l){if(x[0]==='s'){s.i=+x[1];s.c=[1,1]}else s.c[+x[0]]+=x[1]==='+'?1:-1;l.g.forEach((g,i)=>{if(this.ok(s,g,l))s.d[i]=1})},
+ // только настоящие вещества: карточки из sub; каждый атом — грузик со своей Ar, полоска массы делится на части
+ start:l=>({i:0,f:null,d:[]}),
+ act(s,x,l){if(x[0]==='s'){s.i=+x[1];s.f=null}else s.f=x.slice(1);l.g.forEach((g,i)=>{if(this.ok(s,g,l))s.d[i]=1})},
  // первый несделанный шаг и нужный для него набор элементов
- now(s,l){const n=l.g.findIndex((g,i)=>!s.d[i]);if(n<0)return null;const g=l.g[n],a=Chem.atoms(g.f),k=Object.keys(a);return{n,g,set:l.sets.findIndex(e=>e.length===k.length&&e.every(x=>a[x]))}},
- ui:(s,l)=>pick('Из каких элементов вещество',l.sets.map((e,i)=>b('s'+i,setNm(e),{on:i===s.i})).join(''))+l.sets[s.i].map((e,k)=>step(`Атомов ${gen(nm(e))} ${e}<br><small>Ar(${e}) = ${ru(AR[e])}</small>`,s.c[k],k,1,4,nm(e))).join(''),
- calc(s,l){const e=l.sets[s.i],m=e.map((x,k)=>AR[x]*s.c[k]),t=m[0]+m[1];return{e,m,t,f:fm(e,s.c)}},
+ now(s,l){const n=l.g.findIndex((g,i)=>!s.d[i]);if(n<0)return null;const g=l.g[n];return{n,g,set:l.sub.findIndex(q=>q.includes(g.f))}},
+ ui:(s,l)=>'<p class="note">Из каких элементов вещество:</p>'+pick('Из каких элементов вещество',l.sets.map((e,i)=>b('s'+i,setNm(e),{on:i===s.i})).join(''))+'<p class="note">Выбери вещество:</p>'+pick('Вещество',l.sub[s.i].map(f=>b('f'+f,`${F(f)} — ${OXN[f]}`,{on:f===s.f})).join('')),
+ calc(s,l){const e=l.sets[s.i],f=s.f;if(!f)return{e,f};const a=Chem.atoms(f),c=e.map(x=>a[x]),m=e.map((x,k)=>AR[x]*c[k]);return{e,c,m,t:m[0]+m[1],f}},
  tip(s,l){const{e,m,t,f}=this.calc(s,l),N=this.now(s,l);if(!N)return'Все шаги сделаны!';
   if(N.set!==s.i)return`${N.n?'Шаг '+N.n+' сделан. ':''}Теперь нажми кнопку «${setNm(l.sets[N.set])}».`;
+  if(!f)return'Нажми на вещество внизу.';
   if(f===N.g.f)return'';
-  if(N.g.p!=null){const q=pc(m[0]/t),a=gen(nm(e[0])),o=gen(nm(e[1]));return`Нужно, чтобы на ${nm(e[0])} пришлось ${N.g.p} % массы. Сейчас ${q} %: ${m[0]/t>N.g.p/100?`${a} многовато, добавь атом ${o} или убери атом ${a}`:`${a} маловато, добавь атом ${a} или убери атом ${o}`}.`}
-  const a=Chem.atoms(N.g.f);return'Нужно '+Object.entries(a).map(([x,n])=>`${n} ${pl(n,['атом','атома','атомов'])} ${gen(nm(x))}`).join(' и ')+'.'},
- msg(s,l){const{e,m,t,f}=this.calc(s,l),c=s.c,T=this.tip(s,l),[h,g]=AR[e[0]]>AR[e[1]]?[e[0],e[1]]:[e[1],e[0]],k=AR[h]/AR[g];
-  return(T?`<p><b>${T}</b></p>`:'')+`<p class="eqs">${F(f)}${OXN[f]?' — '+OXN[f]:''}</p>`+P(OXN[f]?'':'Такого вещества в школьном курсе нет, но массовые доли посчитать можно.',
+  if(N.g.p!=null)return`Здесь на ${nm(e[0])} приходится ${pc(m[0]/t)} % массы, а нужно ${N.g.p} %. Попробуй другое вещество.`;
+  return`Это ${OXN[f]}. Нажми на ${OXN[N.g.f]==='вода'?'воду':OXN[N.g.f]} ${F(N.g.f)}.`},
+ msg(s,l){const{e,c,m,t,f}=this.calc(s,l),T=this.tip(s,l),[h,g]=AR[e[0]]>AR[e[1]]?[e[0],e[1]]:[e[1],e[0]],k=AR[h]/AR[g];
+  if(!f)return`<p><b>${T}</b></p>`+P('Увидишь, какая часть массы вещества приходится на каждый элемент.');
+  return(T?`<p><b>${T}</b></p>`:'')+`<p class="eqs">${F(f)} — ${OXN[f]}</p>`+P(
    'Ar — относительная атомная масса: показывает, во сколько раз масса атома химического элемента больше 1/12 части массы атома углерода.<br>'+F(`Ar(${e[0]}) = ${ru(AR[e[0]])}, Ar(${e[1]}) = ${ru(AR[e[1]])}: атом ${gen(nm(h))} в ${ru(k)} ${Number.isInteger(k)?pl(k,['раз','раза','раз']):'раза'} тяжелее атома ${gen(nm(g))}.`),
    'Mr — относительная молекулярная масса: показывает, во сколько раз масса одной молекулы вещества больше 1/12 части массы атома углерода. Она равна сумме относительных атомных масс всех элементов с учётом числа их атомов.<br>'+F(`Mr(${f}) = ${e.map((x,i)=>(c[i]>1?c[i]+' · ':'')+`Ar(${x})`).join(' + ')} = ${e.map((x,i)=>(c[i]>1?c[i]+' · ':'')+ru(AR[x])).join(' + ')} = ${t}: сложили массы всех атомов.`),
    'w — массовая доля атомов химического элемента: показывает, какая часть относительной молекулярной массы вещества приходится на атомы данного элемента.<br>'+e.map((x,i)=>F(`w(${x}) = ${m[i]} / ${t} ${w3(m[i]/t)}, или ${pc(m[i]/t)} %`)+` — такая часть массы приходится на ${nm(x)}.`).join('<br>'))},
- ok(s,g,l){return this.calc(s,l).f===g.f},
- pic(s,l){const{e,m,t}=this.calc(s,l),N=this.now(s,l),R={H:17,O:24,Fe:28};let h='';
-  // атомы: слева первый элемент, справа второй, под каждым его Ar
-  e.forEach((x,i)=>{const n=s.c[i],cx=i?265:95;for(let j=0;j<n;j++){const col=n>1?j%2:.5,row=n>2?j>>1:.5,X=cx+(col-.5)*68,Y=72+(row-.5)*80;h+=ball(X,Y,R[x],x,EC[x])}
-   h+=txt(cx,184,`${s.c[i]} · ${ru(AR[x])} = ${ru(m[i])}`,{s:17,c:DK,w:800})+txt(cx,205,`${nm(x)} ${pc(m[i]/t)} %`,{s:15,c:DK})});
+ ok(s,g,l){return s.f===g.f},
+ pic(s,l){const{e,c,m,t,f}=this.calc(s,l),N=this.now(s,l),R={H:17,O:24,Fe:28};if(!f)return txt(180,160,'Выбери вещество',{s:24,c:DK,w:800})+txt(180,192,'и увидишь, как делится его масса',{s:16,c:DK});let h='';
+  // атомы: слева первый элемент, справа второй
+  e.forEach((x,i)=>{const n=c[i],cx=i?265:95;for(let j=0;j<n;j++){const col=n>1?j%2:.5,row=n>2?j>>1:.5,X=cx+(col-.5)*68,Y=72+(row-.5)*80;h+=ball(X,Y,R[x],x,EC[x])}
+   h+=txt(cx,184,`${c[i]} · ${ru(AR[x])} = ${ru(m[i])}`,{s:17,c:DK,w:800})+txt(cx,205,`${nm(x)} ${pc(m[i]/t)} %`,{s:15,c:DK})});
   // полоска массы: по кусочку на каждый атом
-  let x0=20;e.forEach((x,i)=>{for(let j=0;j<s.c[i];j++){const w=320*AR[x]/t;h+=`<rect x="${x0}" y="242" width="${w}" height="44" fill="${EC[x]}" stroke="${LN}" stroke-width="2"/>`+(w>44?txt(x0+w/2,270,x+' '+ru(AR[x]),{s:15,c:DK,w:700}):w>12?txt(x0+w/2,270,x,{s:13,c:DK,w:700}):'');x0+=w}});
+  let x0=20;e.forEach((x,i)=>{for(let j=0;j<c[i];j++){const w=320*AR[x]/t;h+=`<rect x="${x0}" y="242" width="${w}" height="44" fill="${EC[x]}" stroke="${LN}" stroke-width="2"/>`+(w>44?txt(x0+w/2,270,x+' '+ru(AR[x]),{s:15,c:DK,w:700}):w>12?txt(x0+w/2,270,x,{s:13,c:DK,w:700}):'');x0+=w}});
   h+=txt(180,234,`масса всего вещества: Mr = ${ru(t)}; кусочек — один атом`,{s:13,c:DK});
   if(N&&N.set===s.i&&N.g.p!=null){const X=20+3.2*N.g.p;h+=`<path d="M${X} 236V296" stroke="${RO}" stroke-width="4" stroke-dasharray="6 4"/>`+txt(X,316,`нужно ${N.g.p} %`,{s:15,c:RO,w:800})}
   return h}},
-
 weigh:{
  start:l=>({f:l.sub[0],m:0}),
  act(s,x,l){if(x[0]==='f'){s.f=x.slice(1);s.m=0}else if(x==='0')s.m=0;else s.m=Math.min(200,Math.max(0,s.m+ +x.slice(1)))},
@@ -691,7 +692,7 @@ function redoxHTML(r){const q=r&&r.ok&&redox(r);if(!q)return'';return q.length?`
 const TABLE={weigh:262,gas:292,stoich:262,hbal:262,sol:250,cur:262,corr:262,homo:270,tit:276,fly:300,rate:262,eqm:262,conc:262,cell:262,melt:240,ebal:262,fert:262,states:290,crystal:296,elem:268,heat:270};
 // объёмные сцены тренажёров: d3(состояние, урок) → имя сцены из toy.js; плоский pic остаётся запасным
 {const j=(...a)=>a.join('|'),C=f=>Chem.info(f)?.col||'#cfd9e2',D3={
- frac(s,l){const{e,m,t}=this.calc(s,l),N=this.now(s,l);return'frac3:'+j(e.join(','),s.c.join(','),e.map(x=>ru(AR[x])).join(';'),m.map(x=>pc(x/t)).join(';'),N&&N.set===s.i&&N.g.p!=null?N.g.p:'')},
+ frac(s,l){const{e,c,m,t,f}=this.calc(s,l),N=this.now(s,l);if(!f)return'';return'frac3:'+j(e.join(','),c.join(','),e.map(x=>ru(AR[x])).join(';'),m.map(x=>pc(x/t)).join(';'),N&&N.set===s.i&&N.g.p!=null?N.g.p:'')},
  weigh:s=>'weigh3:'+j(s.f,s.m,C(s.f),s.m?ru(s.m/M(s.f))+' моль':''),
  gas:s=>'gas3:'+j(s.f,s.n,GC[s.f]||'#9aa9bb',M(s.f)<29?1:0,ru(s.n*VM)),
  stoich(s,l){const c=this.calc(s,l),it=s.go?[[c.pf,c.pm,'получилось'],...[[c.x,c.la],[c.y,c.lb]].filter(q=>q[1]>1e-6).map(q=>[...q,'избыток'])]:[[c.x,s.m[0],''],[c.y,s.m[1],'']];return'bars3:'+it.map(([f,m,t])=>[Pics.sub(f)+(t?', '+t:''),ru(m)+' г',m,f==='H2'?'#ffffff':f==='H2O'?'#4fb3ee':C(f)].join('~')).join(';')},
