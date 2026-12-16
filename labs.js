@@ -369,26 +369,30 @@ sol:{
  start:l=>({s:0,w:100,sat:0}),
  act(s,x){const d=+x.slice(1);if(x[0]==='s')s.s=Math.max(0,s.s+d);else if(x[0]==='w')s.w=Math.min(400,Math.max(25,s.w+d));else Object.assign(s,{s:0,w:100});if(this.c(s).rest>1e-6)s.sat=1},
  c(s){const d=Math.min(s.s,s.w*this.K);return{d,rest:s.s-d,m:d+s.w,p:d/(d+s.w)*100,full:near(d,s.w*this.K)}},
- ui:s=>pick('Соль',[-5,5,25].map(d=>b('s'+d,(d>0?'+':'−')+Math.abs(d)+' г соли',{off:d<0?!s.s:s.s+d>150})).join(''))+pick('Вода',[-25,25,100].map(d=>b('w'+d,(d>0?'+':'−')+Math.abs(d)+' г воды',{off:d<0?s.w<=25:s.w+d>400})).join(''))+pick('Начать заново',b('0','Сначала',{off:!s.s&&s.w===100})),
+ ui:s=>pk('Соль',[-5,5,25].map(d=>b('s'+d,(d>0?'+':'−')+Math.abs(d)+'&nbsp;г соли',{off:d<0?!s.s:s.s+d>150})).join(''))+pk('Вода',[-25,25,100].map(d=>b('w'+d,(d>0?'+':'−')+Math.abs(d)+'&nbsp;г воды',{off:d<0?s.w<=25:s.w+d>400})).join(''))+pick('Начать заново',b('0','Сначала',{off:!s.s&&s.w===100})),
+ tip(s,g){const c=this.c(s);if(g.sat)return'Нажимай «+25 г соли», пока соль не перестанет растворяться.';if(g.un)return s.sat?'Добавляй воду: «+25 г воды», пока соль на дне не растворится.':'Сначала сделай раствор насыщенным: сыпь соль.';
+  if(c.rest>1e-6)return'Соль лежит на дне. Добавь воды.';if(!s.s)return`Насыпь соль. Нужно w(соли) = ${g.p} %.`;const p=Math.round(c.p*10)/10;return`Сейчас w(соли) ${near(p,c.p)?'=':'≈'} ${ru(p)} %, а нужно ${g.p} %. ${c.p<g.p?'Добавь соли или убери воду.':'Добавь воды или убери соль.'}`},
  msg(s){const c=this.c(s);if(!s.s)return P(`В стакане ${s.w} г чистой воды. Насыпай соль.`);const p=r2(c.p);
-  return`<p class="eqs">w(соли) ${near(p,c.p)?'=':'≈'} ${ru(Math.round(c.p*10)/10)} %</p>`+P(`Растворилась соль массой ${ru(c.d)} г в воде массой ${s.w} г. m(р-ра) = m(соли) + m(H<sub>2</sub>O) = ${ru(c.d)} г + ${s.w} г = ${ru(c.m)} г. w(соли) = m(соли) / m(р-ра).`,c.rest>1e-6?`Раствор насыщенный: соль массой ${ru(c.rest)} г лежит на дне.`:c.full?'Раствор насыщенный: больше соли он не возьмёт.':'Раствор ненасыщенный: соль ещё может растворяться.')},
+  return`<p class="eqs">w(соли) ${near(p,c.p)?'=':'≈'} ${ru(Math.round(c.p*10)/10)} %</p>`+P('Массовая доля растворённого вещества — величина, равная отношению массы растворённого вещества к массе раствора: w(в-ва) = m(в-ва) / m(р-ра).',`Растворилась соль массой ${ru(c.d)} г в воде массой ${s.w} г. m(р-ра) = m(соли) + m(H<sub>2</sub>O) = ${ru(c.d)} г + ${s.w} г = ${ru(c.m)} г. w(соли) = ${ru(c.d)} г / ${ru(c.m)} г ${w3(c.d/c.m)}, или ${ru(Math.round(c.p*10)/10)} %.`,c.rest>1e-6?`Раствор насыщенный: в нём соль при этой температуре больше не растворяется. Соль массой ${ru(c.rest)} г лежит на дне.`:c.full?'Раствор насыщенный: в нём соль при этой температуре больше не растворяется.':'Раствор ненасыщенный: соль ещё может растворяться.')},
  ok(s,g){const c=this.c(s);return g.sat?c.rest>1e-6:g.un?!!s.sat&&s.s>0&&!c.full:near(c.p,g.p)&&c.rest<1e-6},
  pic(s){const c=this.c(s),H=60+s.w/400*170,y=292-H,n=Math.round(c.p*2.2),R=i=>{const x=Math.sin(i*73.3+1)*9999;return x-Math.floor(x)};
-  return floor+`<path d="M66 ${y}H294V276Q294 292 278 292H82Q66 292 66 276Z" fill="#8fd0f5"/>`+Array.from({length:n},(_,i)=>`<circle cx="${78+R(i)*204}" cy="${y+10+R(i+50)*(H-(c.rest>0?50:22))}" r="5" fill="#fff" stroke="#5b8fb5"/>`).join('')+(c.rest>1e-6?`<path d="M72 290Q110 ${280-Math.min(34,c.rest*.9)} 180 ${278-Math.min(34,c.rest*.9)}T288 290Z" fill="#fff" stroke="#9fb3c4"/>`:'')+`<path d="M66 40V276Q66 292 82 292H278Q294 292 294 276V40" fill="none" stroke="#5d80ab" stroke-width="6" stroke-linecap="round"/>`+txt(180,30,s.s?(near(r2(c.p),c.p)?'':'≈ ')+ru(Math.round(c.p*10)/10)+' %':'вода',{s:28,w:800})+txt(350,326,ru(c.m)+' г',{s:22,a:'end',w:800})}},
+  return floor+`<path d="M66 ${y}H294V276Q294 292 278 292H82Q66 292 66 276Z" fill="#8fd0f5"/>`+Array.from({length:n},(_,i)=>`<circle cx="${78+R(i)*204}" cy="${y+10+R(i+50)*(H-(c.rest>0?50:22))}" r="5" fill="#fff" stroke="#5b8fb5"/>`).join('')+(c.rest>1e-6?`<path d="M72 290Q110 ${280-Math.min(34,c.rest*.9)} 180 ${278-Math.min(34,c.rest*.9)}T288 290Z" fill="#fff" stroke="#9fb3c4"/>`:'')+`<path d="M66 40V276Q66 292 82 292H278Q294 292 294 276V40" fill="none" stroke="#5d80ab" stroke-width="6" stroke-linecap="round"/>`+txt(180,30,s.s?'w(соли) '+(near(Math.round(c.p*10)/10,c.p)?'= ':'≈ ')+ru(Math.round(c.p*10)/10)+' %':'чистая вода',{s:26,w:800})+txt(350,326,'m(р-ра) = '+ru(c.m)+' г',{s:18,a:'end',w:800})}},
 
 cur:{
  // название, яркость лампочки, катион, анион, молекулы, пояснение
  V:{w:['Чистая вода',0,'','','H2O','Лампочка не горит. В чистой воде почти нет заряженных частиц.'],
   sd:['Сухая соль NaCl',0,'Na⁺','Cl⁻','','Лампочка не горит. Ионы есть, но они крепко сидят в кристалле.'],
-  sa:['Раствор соли',1,'Na⁺','Cl⁻','','Лампочка горит ярко. Ионы соли свободно плывут и переносят заряд.'],
-  su:['Раствор сахара',0,'','','сахар','Лампочка не горит. Сахар растворился целыми молекулами, а у них нет заряда.'],
+  sa:['Раствор соли',1,'Na⁺','Cl⁻','','Лампочка горит ярко. Ионы соли свободно плывут и переносят заряд. Хлорид натрия — электролит.'],
+  su:['Раствор сахара',0,'','','сахар','Лампочка не горит. Сахар растворился целыми молекулами, а у них нет заряда. Сахар — неэлектролит.'],
   ac:['Соляная кислота',1,'H⁺','Cl⁻','','Лампочка горит ярко. Почти все молекулы HCl распались на ионы.'],
   al:['Раствор щёлочи NaOH',1,'Na⁺','OH⁻','','Лампочка горит ярко. Щёлочь полностью распалась на ионы.'],
-  ve:['Столовый уксус',.4,'H⁺','A⁻','кислота','Лампочка горит тускло. На ионы распалась лишь малая часть молекул уксусной кислоты.']},
+  ve:['Столовый уксус',.4,'H⁺','CH₃COO⁻','кислота','Лампочка горит тускло. На ионы H⁺ и CH₃COO⁻ распалась лишь малая часть молекул уксусной кислоты CH₃COOH. Это слабый электролит.']},
+ EL:'Электролиты — вещества, водные растворы или расплавы которых проводят электрический ток. Неэлектролиты — вещества, водные растворы или расплавы которых не проводят ток.',
  start:()=>({f:null,seen:[]}),
  act(s,x){s.f=x;if(!s.seen.includes(x))s.seen.push(x)},
- ui(s,l){return pick('Что проверить',l.sub.map(k=>b(k,this.V[k][0],{on:s.f===k})).join(''))},
- msg(s){return P(s.f?this.V[s.f][5]:'Опусти электроды в стакан. Если ток проходит, лампочка загорится.')},
+ ui(s,l){return pk('Что проверить',l.sub.map(k=>b(k,this.V[k][0],{on:s.f===k})).join(''))},
+ tip(s,g){if(/^Найди/.test(g.t))return s.f?`Это не тот раствор. Нажми на другой и посмотри на лампочку.`:'Нажимай на растворы по очереди и смотри на лампочку.';return`Нажми «${this.V[g.f][0]}».`},
+ msg(s){return P(s.f?this.V[s.f][5]:'Опусти электроды в стакан. Если ток проходит, лампочка загорится.',this.EL)},
  ok:(s,g)=>g.any?s.f===g.f:s.seen.includes(g.f),
  pic(s){const v=s.f?this.V[s.f]:null,on=v?.[1]||0,solid=s.f==='sd',wire=on?AM:'#8ba0bb';
   let h=floor+(v&&!solid?'<path d="M50 176H310V290Q310 306 294 306H66Q50 306 50 290Z" fill="#6fc3ff" opacity=".6"/>':'')+`<path d="M50 120V290Q50 306 66 306H294Q310 306 310 290V120" fill="none" stroke="#5d80ab" stroke-width="5" stroke-linecap="round"/><path d="M88 270V50H146M272 270V50H214" fill="none" stroke="${wire}" stroke-width="4"/>`
@@ -397,7 +401,7 @@ cur:{
   if(!v)return h+txt(180,226,'пусто',{s:20,c:'#cfe0f5'});
   const q=(x,y,t,cls,r=16)=>`<g class="${cls}" ${t.includes('⁺')?'style="animation-direction:reverse"':''}>${Pics.ionB(x,y,t,r)}</g>`;
   if(solid){for(let i=0;i<15;i++)h+=Pics.ionB(124+(i%5)*28,216+Math.floor(i/5)*28,i%2?v[3]:v[2],14);return h+`<path d="M106 296H254" stroke="#5d80ab" stroke-width="0"/>`}
-  const mol=(x,y)=>v[4]==='H2O'?Pics.mol('H2O',x,y,.5,0):v[4]==='сахар'?`<path d="M${x-15} ${y}l8 -12h14l8 12l-8 12h-14Z" fill="#fff" stroke="#9fb3c4" stroke-width="2"/>`:`<rect x="${x-17}" y="${y-10}" width="34" height="20" rx="10" fill="#e6ebf0"/>`+txt(x,y+5,'HA',{s:14,c:DK,w:800});
+  const mol=(x,y)=>v[4]==='H2O'?Pics.mol('H2O',x,y,.5,0):v[4]==='сахар'?`<path d="M${x-15} ${y}l8 -12h14l8 12l-8 12h-14Z" fill="#fff" stroke="#9fb3c4" stroke-width="2"/>`:`<rect x="${x-24}" y="${y-10}" width="48" height="20" rx="10" fill="#e6ebf0"/>`+txt(x,y+4,'CH₃COOH',{s:10,c:DK,w:800});
   const at=[[130,200],[180,196],[230,200],[130,242],[180,238],[230,242],[130,282],[180,280],[230,282]];
   if(on===1){for(let i=0;i<12;i++)h+=q(130+(i%3)*50,198+Math.floor(i/3)*29,Math.floor(i/3)%2?v[3]:v[2],'drf',14);return h}
   at.forEach(([x,y],i)=>{const ion=on&&(i===3||i===5);h+=ion?q(x,y,i===5?v[3]:v[2],'drf'):mol(x,y)});return h}},
@@ -410,9 +414,10 @@ ionq:{
  pl(k){const[e,z]=k.split(':');return Pics.sub(e)+(Math.abs(z)>1?'²³'[Math.abs(z)-2]:'')+(z>0?'⁺':'⁻')},
  side(s,q,cut){return q.map(([n,f,z])=>{const k=f+':'+z,g=(n>1?n:'')+(z?this.t(k):F(f));return`<span>${cut&&z&&s.x.includes(k)?`<s>${g}</s>`:g}</span>`}).join(' + ')},
  fin(s,l){const c=this.sp(s,l);return c.out.every(k=>s.x.includes(k))},
- ui(s,l){const c=this.sp(s,l);return pick('Реакция',l.rx.map(([a,d],i)=>b('s'+i,F(a)+' + '+F(d),{on:i===s.i})).join(''))+'<h3>Кто не изменился? Зачеркни</h3>'+pick('Ионы',c.ions.map(k=>b('x'+k,this.t(k),{on:s.x.includes(k),l:'Зачеркнуть ион '+this.pl(k)})).join(''))},
+ tip(s,g,l){const[a,d]=l.rx[g.r];if(s.i!==g.r)return`Нажми «${F(a)} + ${F(d)}».`;return'Нажми на ион, который есть и слева, и справа: он не изменился.'},
+ ui(s,l){const c=this.sp(s,l);return pk('Реакция',l.rx.map(([a,d],i)=>b('s'+i,F(a)+' + '+F(d),{on:i===s.i})).join(''))+'<h3>Кто не изменился? Зачеркни</h3>'+pick('Ионы',c.ions.map(k=>b('x'+k,this.t(k),{on:s.x.includes(k),l:'Зачеркнуть ион '+this.pl(k)})).join(''))},
  msg(s,l){const c=this.sp(s,l),m=q=>q.map(([n,f])=>`<span>${n>1?n:''}${F(f)}</span>`).join(' + ');
-  return`<p>${m(c.r.l)} = ${m(c.r.p)}</p><p class="ieq">${this.side(s,c.L,1)} = ${this.side(s,c.R,1)}</p>`+(this.fin(s,l)?`<p class="eqs">${this.side(s,c.net[0])} = ${this.side(s,c.net[1])}</p>`+P('Это сокращённое ионное уравнение. В нём только те, кто реагирует.'):P(s.no||'Найди ионы, которые есть и слева, и справа.'))},
+  return`<p>Молекулярное уравнение:<br>${m(c.r.l)} = ${m(c.r.p)}</p><p>Полное ионное уравнение:</p><p class="ieq">${this.side(s,c.L,1)} = ${this.side(s,c.R,1)}</p>`+(this.fin(s,l)?`<p>Сокращённое ионное уравнение:</p><p class="eqs">${this.side(s,c.net[0])} = ${this.side(s,c.net[1])}</p>`+P('В нём только те частицы, которые реагируют.'):P(s.no||'Найди ионы, которые есть и слева, и справа.'))},
  ok(s,g,l){return s.i===g.r&&this.fin(s,l)},
  pic(s,l){const c=this.sp(s,l),fin=this.fin(s,l),col=(q,x)=>{const n=q.length;return q.map(([k,f,z],i)=>{const y=34+250*(i+.5)/n,key=f+':'+z,cut=s.x.includes(key)&&z,lab=z?this.pl(key):Pics.sub(f);return`<g opacity="${cut?.45:1}">${z?Pics.ionB(x,y,lab,27):`<rect x="${x-46}" y="${y-22}" width="92" height="44" rx="12" fill="#fff"/>`+txt(x,y+7,lab,{s:lab.length>6?17:21,c:DK,w:800})}</g>${k>1?txt(x-(z?40:58),y+7,k,{s:21,w:800}):''}${cut?`<path d="M${x-30} ${y+18}L${x+30} ${y-18}" stroke="#ff5ba3" stroke-width="5" stroke-linecap="round"/>`:''}`}).join('')};
   return col(c.L,88)+Pics.arrow(160,160,38)+col(c.R,280)+txt(88,24,'было',{s:17,c:'#cfe0f5'})+txt(280,24,'стало',{s:17,c:'#cfe0f5'})+(fin?txt(180,326,'Осталась сама реакция',{s:19,c:YE,w:800}):txt(180,326,'В стакане плавают ионы',{s:17,c:'#cfe0f5'}))}},
@@ -422,9 +427,13 @@ corr:{
  start:()=>({w:0,a:1,s:0,p:'no',go:false}),
  act(s,x){if(x==='go')s.go=true;else{if(x[0]==='p')s.p=x.slice(1);else s[x]=s[x]?0:1;if(!s.w)s.s=0;s.go=false}},
  lv(s){if(!s.w||!s.a||s.p==='paint'||s.p==='Zn')return 0;return Math.min(3,1+s.s+(s.p==='Cu'?1:0))},
+ tip(s,g){if(!s.go)return'Выбери условия и нажми «Подождать неделю».';const l=this.lv(s);
+  if(g.lv)return l?'Ржавеет, но не быстрее всего. Попробуй другие условия или металл рядом.':'Гвоздь цел. Ржавчине нужны вода и кислород воздуха.';
+  if(g.p)return s.p==='Cu'?'С медью гвоздь ржавеет даже быстрее. Попробуй другой металл.':'Оставь воду и воздух, выбери защиту металлом и подожди неделю.';
+  return'Налей воду и не защищай гвоздь. Подумай, что ещё нужно ржавчине, и убери это.'},
  ui(s){const t=(k,y,n,o)=>b(k,s[k]?y:n,{on:!!s[k],off:o});return'<h3>Где лежит гвоздь</h3>'+pick('Условия',t('w','Вода есть','Налить воду')+t('a','Воздух есть','Пустить воздух')+t('s','Вода солёная','Посолить воду',!s.w))+'<h3>Защита</h3>'+pick('Защита',Object.entries(this.PR).map(([k,n])=>b('p'+k,n,{on:s.p===k})).join(''))+pick('Время',b('go','Подождать неделю',{off:s.go}))},
  msg(s){if(!s.go)return P('Выбери условия и нажми «Подождать неделю».');const l=this.lv(s);
-  if(l)return`<p class="eqs">${['','Гвоздь заржавел','Гвоздь сильно заржавел','Гвоздь разрушается очень быстро'][l]}</p>`+P(l===1?'Вода и кислород вместе превращают железо в ржавчину.':s.s&&s.p==='Cu'?'Соль помогает току, а медь ускоряет потерю электронов у железа.':s.s?'Соль распалась на ионы, раствор лучше проводит ток, и ржавление ускорилось.':'Медь менее активна. Рядом с ней железо теряет электроны быстрее.');
+  if(l)return`<p class="eqs">${['','Гвоздь заржавел','Гвоздь сильно заржавел','Гвоздь разрушается очень быстро'][l]}</p>`+P(l===1?'Гвоздь сделан из стали, а сталь почти целиком состоит из железа. Вода и кислород вместе превращают железо в ржавчину.':s.s&&s.p==='Cu'?'Соль помогает току, а медь ускоряет потерю электронов у железа.':s.s?'Соль распалась на ионы, раствор лучше проводит ток, и ржавление ускорилось.':'Медь менее активна. Рядом с ней железо теряет электроны быстрее.');
   return'<p class="eqs">Гвоздь цел</p>'+P(!s.w?'Воздух сухой. Без воды ржавчина почти не появляется.':!s.a?'В воде нет растворённого кислорода. Одной воды мало.':s.p==='paint'?'Краска не пускает к железу ни воду, ни кислород. Но царапать её нельзя.':'Цинк активнее железа. Он отдаёт электроны первым и разрушается вместо гвоздя.')},
  ok(s,g){return s.go&&(g.lv?this.lv(s)>=g.lv:g.p?s.p===g.p&&!!s.w&&!!s.a:this.lv(s)===0&&!!s.w&&s.p==='no')},
  pic(s){const l=s.go?this.lv(s):0,R=i=>{const x=Math.sin(i*51.7+2)*9999;return x-Math.floor(x)},c=['#8b9cb0','#a98068','#a5603a','#8a3c18'][l],cor=s.p==='Cu'||s.p==='Zn';
@@ -738,7 +747,7 @@ function redoxHTML(r){const q=r&&r.ok&&redox(r);if(!q)return'';return q.length?`
 for(const k in L){const o=L[k];if(!o.tip||k==='frac')continue;const st=o.start,ac=o.act,ms=o.msg;
  o.start=l=>Object.assign(st.call(o,l),{_d:[],_j:-1,_n:0});
  o.act=function(s,x,l){ac.call(o,s,x,l);s._n++;s._j=-1;l.g.forEach((g,i)=>{if(!s._d[i]&&o.ok(s,g,l)){s._d[i]=1;s._j=i}})};
- o.msg=function(s,l){const n=l.g.findIndex((g,i)=>!s._d?.[i]);let t=n<0?'Все шаги сделаны!':o.tip(s,l.g[n],l)||'';if(n>=0&&s._j>=0)t=`Шаг ${s._j+1} сделан! `+(/^(Нажми|Выбери|Насыпь|Сыпь|Добавь|Подбери|Теперь)/.test(t)?t:`Переходи к шагу ${n+1}.`);return(t?`<p><b>${t}</b></p>`:'')+ms.call(o,s,l)}}
+ o.msg=function(s,l){const n=l.g.findIndex((g,i)=>!s._d?.[i]);let t=n<0?'Все шаги сделаны!':o.tip(s,l.g[n],l)||'';if(n>=0&&s._j>=0)t=`Шаг ${s._j+1} сделан! `+(/^(Нажми|Выбери|Насыпь|Сыпь|Добавь|Подбери|Теперь|Сейчас|Налей|Оставь)/.test(t)?t:`Переходи к шагу ${n+1}.`);return(t?`<p><b>${t}</b></p>`:'')+ms.call(o,s,l)}}
 
 // ---------- светлое поле под рисунком: где предмет стоит, внизу стол (край стола на этой высоте) ----------
 const TABLE={weigh:262,gas:292,stoich:262,hbal:262,sol:250,cur:262,corr:262,homo:270,tit:276,fly:300,rate:262,eqm:262,conc:262,cell:262,melt:240,ebal:262,fert:262,states:290,crystal:296,elem:268,heat:270};
@@ -753,8 +762,8 @@ const TABLE={weigh:262,gas:292,stoich:262,hbal:262,sol:250,cur:262,corr:262,homo
  pairs(s){return'pairs3:'+j(s.f,s.k,outer(s.f),this.need(s.f))},
  pull(s){return'pull3:'+j(s.a,s.b||'',s.b?bond(s.a,s.b):'',s.b?EN[s.b]-EN[s.a]:0,EN[s.a],s.b?EN[s.b]:'',s.b?up(this.BT[bond(s.a,s.b)]):'')},
  ions(s,l){const[m,x]=l.pairs[s.i];return'give3:'+j(m,x,s.a,s.c,s.k,outer(m),outer(x),`передано электронов: ${s.k}`)},
- sol(s){const c=this.c(s);return'sol3:'+j(s.w,Math.round(c.p),Math.round(c.rest))},
- cur(s){const v=s.f?this.V[s.f]:null;return'cur3:'+j(v?.[1]||0,s.f==='sd'?1:0,s.f?1:0)},
+ sol(s){const c=this.c(s),p=Math.round(c.p*10)/10;return'sol3:'+j(s.w,Math.round(c.p),Math.round(c.rest),s.s?`w(соли) ${near(p,c.p)?'=':'≈'} ${ru(p)} %`:'чистая вода',`m(р-ра) = ${ru(c.m)} г`)},
+ cur(s){const v=s.f?this.V[s.f]:null;return'cur3:'+j(v?.[1]||0,s.f==='sd'?1:0,s.f?1:0,v?v[0]:'')},
  ionq(s,l){const c=this.sp(s,l),f=q=>q.map(([n,g,z])=>{const k=g+':'+z;return(z?this.pl(k):Pics.sub(g))+(z&&s.x.includes(k)?'*':'')}).join(',');return'ionq3:'+f(c.L)+'>'+f(c.R)},
  corr(s){return'corr3:'+j(s.w,s.a,s.s,s.p,s.go?this.lv(s):0)},
  orbs:s=>`cells:1s${s.c[0]},2s${s.c[1]},2p${s.c[2]}`,
