@@ -6,7 +6,7 @@
 {
 const $=i=>document.getElementById(i),{R,SH,react,ionic}=Chem,EX=Course.EX,info=f=>EX[f]||Chem.info(f),sub=f=>R[f]||EX[f];
 // общие формулы: CnH2n+2 → CₙH₂ₙ₊₂ (индекс целиком внизу), потом обычные числа внизу
-const F=f=>f.replace(/CnH(2n(?:[+−-]\d)?|n)(?![A-Za-z0-9])/g,'C<sub>n</sub>H<sub>$1</sub>').replace(/([A-Za-z)\]])(\d+)/g,'$1<sub>$2</sub>').replace(/\)n(?![a-z])/g,')<sub>n</sub>').replace(/\bMr\b|\bAr(?=\()/g,m=>m[0]+'<sub>r</sub>').replace(/\bVm\b/g,'V<sub>m</sub>').replace(/\bNA\b/g,'N<sub>A</sub>');
+const F=f=>f.replace(/CnH(2n(?:[+−-]\d)?|n)(?![A-Za-z0-9])/g,'C<sub>n</sub>H<sub>$1</sub>').replace(/([A-Za-z)\]])(\d+)/g,'$1<sub>$2</sub>').replace(/\)n(?![a-z])/g,')<sub>n</sub>').replace(/\bMr\b|\bAr(?=\()/g,m=>m[0]+'<sub>r</sub>').replace(/\bVm\b/g,'V<sub>m</sub>').replace(/\bNA\b/g,'N<sub>A</sub>').replace(/(\d) (?=(?:г|кг|мг|моль|дм³|см³|м³|л|мл|%|°C|кПа|нм)(?![а-яёА-ЯЁA-Za-z]))/g,'$1\u00a0');
 const lb=f=>F(EX[f]?.l??f);// подпись вещества: у органики она бывает своей
 const low=s=>s[0].toLowerCase()+s.slice(1);
 let mem={done:[],log:[]};try{const m=JSON.parse(localStorage.himlab||'');if(Array.isArray(m.done)&&Array.isArray(m.log))mem=m;mem.log=mem.log.filter(x=>R[x[0]]&&(!x[1]||R[x[1]]))}catch(e){}
