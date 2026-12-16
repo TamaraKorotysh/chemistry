@@ -124,7 +124,7 @@ frac:{
  act(s,x,l){if(x[0]==='s'){s.i=+x[1];s.c=[1,1]}else s.c[+x[0]]+=x[1]==='+'?1:-1},
  ui:(s,l)=>pick('Набор элементов',l.sets.map((e,i)=>b('s'+i,e.map(x=>up(nm(x))).join(' и ').replace(/ и (.)/,(_,c)=>' и '+c.toLowerCase()),{on:i===s.i})).join(''))+l.sets[s.i].map((e,k)=>step(`${up(nm(e))} ${e}, масса атома ${AR[e]}`,s.c[k],k,1,4,nm(e))).join(''),
  calc(s,l){const e=l.sets[s.i],m=e.map((x,k)=>AR[x]*s.c[k]),t=m[0]+m[1];return{e,m,t,f:fm(e,s.c)}},
- msg(s,l){const{e,m,t,f}=this.calc(s,l);return`<p class="eqs">${F(f)}</p>`+P((OXN[f]?up(OXN[f])+'.':'Такого вещества в школьном курсе нет, но доли посчитать можно.')+` Масса формулы ${t}.`,e.map((x,k)=>`${x}: ${m[k]} : ${t} ${appr(m[k]/t)}, это ${Math.round(m[k]/t*100)} %`).join('<br>'))},
+ msg(s,l){const{e,m,t,f}=this.calc(s,l);return`<p class="eqs">${F(f)}</p>`+P((OXN[f]?up(OXN[f])+'.':'Такого вещества в школьном курсе нет, но доли посчитать можно.')+F(` Mr(${f}) = ${t}.`),e.map((x,k)=>F(`w(${x}) = ${m[k]} / ${t} ${appr(m[k]/t)}, или ${Math.round(m[k]/t*100)} %`)).join('<br>'))},
  ok(s,g,l){return this.calc(s,l).f===g.f},
  pic(s,l){const{e,m,t}=this.calc(s,l);let h=floor,y=40;
   const R={H:17,O:30,Fe:36};let k=0;e.forEach((x,i)=>{for(let j=0;j<s.c[i];j++){h+=ball(i?152:60,70+j*68,R[x],x,EC[x]);k++}});
@@ -135,7 +135,7 @@ weigh:{
  start:l=>({f:l.sub[0],m:0}),
  act(s,x,l){if(x[0]==='f'){s.f=x.slice(1);s.m=0}else if(x==='0')s.m=0;else s.m=Math.min(200,Math.max(0,s.m+ +x.slice(1)))},
  ui:(s,l)=>pick('Вещество на весах',l.sub.map(f=>b('f'+f,`${up(Chem.info(f).name)} ${F(f)}`,{on:f===s.f})).join(''))+pick('Насыпать или убрать',l.by.map(d=>b('m'+d,(d>0?'+':'−')+ru(Math.abs(d))+' г',{off:d<0&&s.m<=0})).join('')+b('0','Убрать всё',{off:!s.m})),
- msg(s){const n=s.m/M(s.f),w=s.f==='H2O'?'молекул':s.f==='NaCl'?'пар ионов Na⁺ и Cl⁻':s.f==='CaCO3'?'частиц CaCO3':'атомов';return s.m?`<p class="eqs">${ru(s.m)} г, это ${near(n,r2(n))?'':'≈ '}${ru(n)} моль</p>`+P(`Один моль ${F(s.f)} весит ${ru(M(s.f))} г. В порции ${near(n*6.02,r2(n*6.02))?'':'примерно '}${ru(n*6.02)} · 10²³ ${F(w)}.`):P(`Весы пусты. Насыпай ${F(s.f)} и следи за числом молей.`)},
+ msg(s){const n=s.m/M(s.f),w=s.f==='H2O'?'молекул':s.f==='NaCl'?'пар ионов Na⁺ и Cl⁻':s.f==='CaCO3'?'частиц CaCO3':'атомов';return s.m?`<p class="eqs">m = ${ru(s.m)} г, n ${near(n,r2(n))?'=':'≈'} ${ru(n)} моль</p>`+P(F(`M(${s.f}) = ${ru(M(s.f))} г/моль, n = m / M.`),`Число частиц N = n · N<sub>A</sub> ${near(n*6.02,r2(n*6.02))?'=':'≈'} ${ru(n*6.02)} · 10²³ ${F(w)}.`):P(`Весы пусты. Насыпай ${F(s.f)} и следи за химическим количеством.`)},
  ok:(s,g)=>s.f===g.f&&near(s.m/M(s.f),g.n),
  pic:s=>scalePic(s.f,s.m,s.m?(near(s.m/M(s.f),r2(s.m/M(s.f)))?'':'≈ ')+ru(s.m/M(s.f))+' моль':'')},
 
@@ -143,24 +143,24 @@ gas:{
  start:l=>({f:l.sub[0],n:0}),
  act(s,x){if(x[0]==='f'){s.f=x.slice(1);s.n=0}else s.n=Math.min(2,Math.max(0,s.n+ +x.slice(1)))},
  ui:(s,l)=>pick('Газ в шаре',l.sub.map(f=>b('f'+f,`${f==='CO2'?'Углекислый газ':up(Chem.info(f).name)} ${F(f)}`,{on:f===s.f})).join(''))+pick('Сколько газа',[-.25,.25].map(d=>b('n'+d,(d>0?'Добавить ':'Выпустить ')+ru(Math.abs(d))+' моль',{off:d<0?s.n<=0:s.n>=2})).join('')),
- msg:s=>s.n?`<p class="eqs">${ru(s.n*VM)} л, это ${ru(s.n)} моль</p>`+P(`Газ весит ${ru(s.n*M(s.f))} г. Столько же воздуха весило бы около ${ru(s.n*29)} г, поэтому шар ${M(s.f)<29?'летит вверх':'опускается'}.`):P('Шар пуст. Добавь газ.'),
+ msg:s=>s.n?`<p class="eqs">n = ${ru(s.n)} моль, V = n · V<sub>m</sub> = ${ru(s.n*VM)} дм³</p>`+P(`Масса газа ${ru(s.n*M(s.f))} г. Воздух такого же объёма имел бы массу около ${ru(s.n*29)} г, поэтому шар ${M(s.f)<29?'летит вверх':'опускается'}.`):P('Шар пуст. Добавь газ.'),
  ok:(s,g)=>s.f===g.f&&near(s.n,g.n),
  pic(s){const r=s.n?58*Math.cbrt(s.n):0,y=s.n?Math.max(r+12,by(s.f)):0;
-  return floor+(s.n?balloon(180,y,r,GC[s.f])+txt(180,y+2,sv(s.f),{s:Math.max(18,r*.42),w:800})+txt(180,y+r*.42+4,ru(s.n*VM)+' л',{s:Math.max(15,r*.3)}):'<path d="M164 322Q150 292 170 286Q176 284 180 296Q186 286 194 290Q206 300 194 322Z" fill="'+GC[s.f]+'"/>')+txt(350,320,ru(s.n*M(s.f))+' г',{s:24,a:'end',w:800})}},
+  return floor+(s.n?balloon(180,y,r,GC[s.f])+txt(180,y+2,sv(s.f),{s:Math.max(18,r*.42),w:800})+txt(180,y+r*.42+4,ru(s.n*VM)+' дм³',{s:Math.max(15,r*.3)}):'<path d="M164 322Q150 292 170 286Q176 284 180 296Q186 286 194 290Q206 300 194 322Z" fill="'+GC[s.f]+'"/>')+txt(350,320,ru(s.n*M(s.f))+' г',{s:24,a:'end',w:800})}},
 
 stoich:{
  start:l=>({i:0,m:l.rx[0].slice(2),go:false}),
  act(s,x,l){if(x[0]==='s'){s.i=+x[1];s.m=l.rx[s.i].slice(2);s.go=false}else if(x==='go')s.go=true;else if(x==='re')s.go=false;else{s.m[+x[0]]+=+x.slice(1);s.go=false}},
  calc(s,l){const[x,y]=l.rx[s.i],r=Chem.react(x,y,true),co=f=>r.l.find(q=>q[1]===f)[0],na=s.m[0]/M(x)/co(x),nb=s.m[1]/M(y)/co(y),k=Math.min(na,nb),[pk,pf]=r.p[0];
   return{r,x,y,pf,pm:k*pk*M(pf),la:s.m[0]-k*co(x)*M(x),lb:s.m[1]-k*co(y)*M(y)}},
- ui(s,l){const[x,y]=l.rx[s.i];return pick('Реакция',l.rx.map(([p,q],i)=>b('s'+i,F(p)+' + '+F(q),{on:i===s.i})).join(''))+[x,y].map((f,k)=>step(`${up(Chem.info(f).name)} ${F(f)}, граммы`,s.m[k],k,1,20,f).replace(`data-x="${k}-"`,`data-x="${k}-1"`).replace(`data-x="${k}+"`,`data-x="${k}+1"`)).join('')+pick('Опыт',b(s.go?'re':'go',s.go?'Собрать заново':'Провести реакцию'))},
- msg(s,l){const c=this.calc(s,l),eq=`<p class="eqs">${c.r.l.map(([n,f])=>`<span>${n>1?n:''}${F(f)}</span>`).join(' + ')} → <span>${c.r.p[0][0]>1?c.r.p[0][0]:''}${F(c.pf)}</span></p>`;
-  if(!s.go)return eq+P(`Взяли ${s.m[0]} г ${F(c.x)} и ${s.m[1]} г ${F(c.y)}, всего ${s.m[0]+s.m[1]} г.`);
+ ui(s,l){const[x,y]=l.rx[s.i];return pick('Реакция',l.rx.map(([p,q],i)=>b('s'+i,F(p)+' + '+F(q),{on:i===s.i})).join(''))+[x,y].map((f,k)=>step(`${up(Chem.info(f).name)} ${F(f)}, масса в граммах`,s.m[k],k,1,20,f).replace(`data-x="${k}-"`,`data-x="${k}-1"`).replace(`data-x="${k}+"`,`data-x="${k}+1"`)).join('')+pick('Опыт',b(s.go?'re':'go',s.go?'Собрать заново':'Провести реакцию'))},
+ msg(s,l){const c=this.calc(s,l),eq=`<p class="eqs">${c.r.l.map(([n,f])=>`<span>${n>1?n:''}${F(f)}</span>`).join(' + ')} = <span>${c.r.p[0][0]>1?c.r.p[0][0]:''}${F(c.pf)}</span></p>`;
+  if(!s.go)return eq+P(`Взяли ${F(c.x)} массой ${s.m[0]} г и ${F(c.y)} массой ${s.m[1]} г, всего ${s.m[0]+s.m[1]} г.`);
   const le=[[c.x,c.la],[c.y,c.lb]].filter(q=>q[1]>1e-6);
-  return eq+P(`Получилось ${near(c.pm,r2(c.pm))?'':'примерно '}${ru(c.pm)} г ${F(c.pf)}.`,le.length?`Осталось лишним: ${le.map(q=>(near(q[1],r2(q[1]))?'':'примерно ')+ru(q[1])+' г '+F(q[0])).join(', ')}.`:`Остатка нет. Всего ${s.m[0]+s.m[1]} г, как и было.`)},
+  return eq+P(`Образовался ${F(c.pf)} массой ${near(c.pm,r2(c.pm))?'':'примерно '}${ru(c.pm)} г.`,le.length?`В избытке: ${le.map(q=>F(q[0])+' массой '+(near(q[1],r2(q[1]))?'':'примерно ')+ru(q[1])+' г').join(', ')}.`:`Остатка нет. Всего ${s.m[0]+s.m[1]} г, как и было.`)},
  ok(s,g,l){if(!s.go||s.i!==g.r)return false;const c=this.calc(s,l);return near(c.la,0)&&near(c.lb,0)&&(g.m==null||near(c.pm,g.m))},
  pic(s,l){const c=this.calc(s,l),col=f=>f==='H2'?'#ffffff':f==='O2'?'#7fd0ff':f==='H2O'?'#4fb3ee':Chem.info(f).col,
-   it=s.go?[[c.pf,c.pm,'получилось'],...[[c.x,c.la],[c.y,c.lb]].filter(q=>q[1]>1e-6).map(q=>[...q,'лишнее'])]:[[c.x,s.m[0],''],[c.y,s.m[1],'']];
+   it=s.go?[[c.pf,c.pm,'получилось'],...[[c.x,c.la],[c.y,c.lb]].filter(q=>q[1]>1e-6).map(q=>[...q,'избыток'])]:[[c.x,s.m[0],''],[c.y,s.m[1],'']];
   const W=it.length>1?110:150,g=it.length>1?180/1:0,x0=180-(it.length-1)*g/2;
   return floor+`<path d="M30 284H330" stroke="#e9f1f8" stroke-width="10" stroke-linecap="round"/>`+it.map(([f,m,t],i)=>{const x=x0+i*g,h=Math.max(5,m*(s.go?5.4:9.5));return`<rect x="${x-W/2}" y="${279-h}" width="${W}" height="${h}" rx="5" fill="${col(f)}" stroke="#ffffffb0" stroke-width="2"/>`+txt(x,279-h-12,ru(m)+' г',{s:24,w:800})+txt(x,314,sv(f)+(t?', '+t:''),{s:18})}).join('')}},
 
@@ -675,7 +675,7 @@ const TABLE={weigh:262,gas:292,stoich:262,hbal:262,sol:250,cur:262,corr:262,homo
  frac(s,l){const{e,m,t}=this.calc(s,l);return'frac3:'+j(e.join(','),s.c.join(','),Math.round(m[0]/t*100))},
  weigh:s=>'weigh3:'+j(s.f,s.m,C(s.f),s.m?ru(s.m/M(s.f))+' моль':''),
  gas:s=>'gas3:'+j(s.f,s.n,GC[s.f]||'#9aa9bb',M(s.f)<29?1:0,ru(s.n*VM)),
- stoich(s,l){const c=this.calc(s,l),it=s.go?[[c.pf,c.pm,'получилось'],...[[c.x,c.la],[c.y,c.lb]].filter(q=>q[1]>1e-6).map(q=>[...q,'лишнее'])]:[[c.x,s.m[0],''],[c.y,s.m[1],'']];return'bars3:'+it.map(([f,m,t])=>[Pics.sub(f)+(t?', '+t:''),ru(m)+' г',m,f==='H2'?'#ffffff':f==='H2O'?'#4fb3ee':C(f)].join('~')).join(';')},
+ stoich(s,l){const c=this.calc(s,l),it=s.go?[[c.pf,c.pm,'получилось'],...[[c.x,c.la],[c.y,c.lb]].filter(q=>q[1]>1e-6).map(q=>[...q,'избыток'])]:[[c.x,s.m[0],''],[c.y,s.m[1],'']];return'bars3:'+it.map(([f,m,t])=>[Pics.sub(f)+(t?', '+t:''),ru(m)+' г',m,f==='H2'?'#ffffff':f==='H2O'?'#4fb3ee':C(f)].join('~')).join(';')},
  atom:s=>'atom3:'+j(s.p,s.n,layers(s.e).join(','),''),
  shells(s){const k=Math.max(1,s.a.filter(Boolean).length);return'atom3:'+j(0,0,s.a.slice(0,k).join(','),s.f)},
  pairs(s){return'pairs3:'+j(s.f,s.k,outer(s.f),this.need(s.f))},

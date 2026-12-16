@@ -92,9 +92,9 @@ for(const[a,b]of[[{n:4,m:{2:1}},'2-метилбутан'],[{n:4,m:{3:1}},'2-ме
 // ---------- расчёты ----------
 const M=Labs.M,has=(id,s)=>is(text(by[id]).includes(s),'нет в тексте',id,s),ru=x=>String(Math.round(x*100)/100).replace('.',',');
 for(const[f,m]of Object.entries({H2O:18,NaCl:58.5,CaCO3:100,CO2:44,O2:32,N2:28,H2:2,Fe2O3:160,FeS:88}))is(near(M(f),m),'M',f,M(f));
-has('5-1',Math.round(200/M('H2O'))+' %');has('5-1','кислорода '+Math.round(1600/M('H2O'))+' %');is(near(112/M('Fe2O3'),.7),'доля железа');is(by['5-1'].c.o[by['5-1'].c.a]===Math.round(1200/M('CO2'))+' %','5-1 проверка');
+has('5-1','или '+ru(Math.round(2000/M('H2O'))/10)+' %');has('5-1','или '+ru(Math.round(16000/M('H2O'))/10)+' %');is(near(112/M('Fe2O3'),.7),'доля железа');is(by['5-1'].c.o[by['5-1'].c.a]===ru(Math.round(12000/M('CO2'))/10)+' %','5-1 проверка');
 is(36/M('H2O')===2&&58.5/M('NaCl')===1&&.5*M('CaCO3')===50,'5-3');is(by['5-3'].c.o[0]===ru(8/M('O2'))+' моль','5-3 проверка');
-is(by['5-4'].c.o[0]===ru(14/M('N2')*22.4)+' л','5-4 проверка');
+is(by['5-4'].c.o[0]===ru(14/M('N2')*22.4)+' дм³','5-4 проверка');
 is(near(7/56*32,4),'5-5');is(by['5-5'].c.o[by['5-5'].c.a]===M('CO2')+' г','5-5 проверка');
 {const l=by['5-5'],b=Labs.stoich,c=b.calc({i:0,m:[7,7]},l);is(near(c.pm,11)&&near(c.lb,3)&&near(c.la,0),'7 г + 7 г');
  for(let i=0;i<2;i++)for(let x=1;x<=20;x++)for(let y=1;y<=20;y++){const q=b.calc({i,m:[x,y]},l);is(near(q.pm+q.la+q.lb,x+y)&&q.la>-1e-9&&q.lb>-1e-9,'масса не сохранилась',i,x,y)}}
