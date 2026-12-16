@@ -75,7 +75,7 @@ const L={
  x:['Белые скалы Дувра в Англии сложены из мела. А мел почти целиком состоит из крошечных панцирей морских водорослей, которые жили в тёплом море во времена динозавров.'],
  src:['https://webapps.bgs.ac.uk/Memoirs/docs/B01665.html','https://www.ucl.ac.uk/mathematical-physical-sciences/earth-sciences/research-earth-sciences/research-groups-and-affiliated-institutes/micropalaeontology/about-ucl-micropalaeontology/nannoplankton','https://www.nationaltrust.org.uk/visit/kent/the-white-cliffs-of-dover/history-of-the-white-cliffs-of-dover']},
 'железо':{at:'k9-51',n:'Железо',f:'Fe',pic:'symbols:Fe железо',
- x:['Ядро нашей планеты состоит в основном из железа с примесью никеля. Внешнее ядро жидкое, а внутреннее — твёрдый железный шар.'],
+ x:['Ядро нашей планеты состоит в основном из железа с примесью никеля. Внешнее ядро жидкое, а внутреннее — твёрдый шар из железа и никеля.'],
  src:['https://pubs.usgs.gov/gip/interior/','https://science.nasa.gov/earth/facts/','https://education.nationalgeographic.org/resource/core/']},
 'метан':{at:'k10-10',n:'Метан',f:'CH4',pic:'mols:CH4',
  x:['Метан открыл Алессандро Вольта — тот, что потом изобрёл батарейку. В 1776 году он поворошил дно озера, собрал пузыри и увидел, что газ горит. Он назвал его «горючим болотным воздухом».'],
