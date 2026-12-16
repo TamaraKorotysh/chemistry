@@ -1,7 +1,7 @@
 /* Работа без интернета. При установке кладём в кэш все файлы сайта, three.js и шрифт, потом отдаём их из кэша
    и тихо обновляем из сети. Пути относительные: сайт живёт в /chemistry/ на GitHub Pages.
    Выкладываешь новую версию — увеличь V: старый кэш удалится, файлы скачаются заново. */
-const V='himlab-5';
+const V='himlab-6';
 const FILES=['./','index.html','chem.js','org.js','terms.js','pics.js','pics3d.js','toy.js','grade7.js','grade9.js','grade10.js','grade11.js','course.js','facts.js','extra.js','labs.js','stage3d.js','app.js',
   '3d/','manifest.webmanifest','icon.svg','icon-180.png','icon-192.png','icon-512.png'];
 const THREE='https://cdn.jsdelivr.net/npm/three@0.180.0/build/';
