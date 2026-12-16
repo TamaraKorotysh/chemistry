@@ -6,7 +6,7 @@
 {
 const $=i=>document.getElementById(i),{R,SH,react,ionic}=Chem,EX=Course.EX,info=f=>EX[f]||Chem.info(f),sub=f=>R[f]||EX[f];
 // общие формулы: CnH2n+2 → CₙH₂ₙ₊₂ (индекс целиком внизу), потом обычные числа внизу
-const F=f=>f.replace(/CnH(2n(?:[+−-]\d)?|n)(?![A-Za-z0-9])/g,'C<sub>n</sub>H<sub>$1</sub>').replace(/([A-Za-z)\]])(\d+)/g,'$1<sub>$2</sub>').replace(/\)n(?![a-z])/g,')<sub>n</sub>').replace(/\bMr\b|\bAr(?=\()/g,m=>m[0]+'<sub>r</sub>').replace(/\bVm\b/g,'V<sub>m</sub>').replace(/\bNA\b/g,'N<sub>A</sub>').replace(/(\d) (?=(?:г|кг|мг|моль|дм³|см³|м³|л|мл|%|°C|кПа|нм)(?![а-яёА-ЯЁA-Za-z]))/g,'$1\u00a0');
+const F=f=>f.replace(/CnH(2n(?:[+−-]\d)?|n)(?![A-Za-z0-9])/g,'C<sub>n</sub>H<sub>$1</sub>').replace(/([A-Za-z)\]])(\d+)/g,'$1<sub>$2</sub>').replace(/\)n(?![a-z])/g,')<sub>n</sub>').replace(/\bMr\b|\bAr(?=\()/g,m=>m[0]+'<sub>r</sub>').replace(/\bVm\b/g,'V<sub>m</sub>').replace(/\bNA\b/g,'N<sub>A</sub>').replace(/([mD])(практ\.|теор\.|возд\.)(?=\()|(ω)(\d)(?=[ =])/g,(_,a,b,c,d)=>a?a+'<sub>'+b+'</sub>':c+'<sub>'+d+'</sub>').replace(/\((р|в|к)-(ра|ва|ты)\)/g,'($1\u2011$2)').replace(/(\d) (?=(?:г|кг|мг|моль|дм³|см³|м³|л|мл|%|°C|кПа|нм)(?![а-яёА-ЯЁA-Za-z]))/g,'$1\u00a0');
 const lb=f=>F(EX[f]?.l??f);// подпись вещества: у органики она бывает своей
 const low=s=>s[0].toLowerCase()+s.slice(1);
 let mem={done:[],log:[]};try{const m=JSON.parse(localStorage.himlab||'');if(Array.isArray(m.done)&&Array.isArray(m.log))mem=m;mem.log=mem.log.filter(x=>R[x[0]]&&(!x[1]||R[x[1]]))}catch(e){}
@@ -25,7 +25,9 @@ const num=n=>n>1||typeof n==='string'?n:'';
 function eqHTML(r){
   const gasIn=r.l.some(x=>info(x[1]).st==='g'),dry=!r.aq;
   const s=(q,p)=>q.filter(x=>x[1]!==r.cat).map(([n,f])=>{let m='';if(p){const st=info(f).st;if((st==='g'||f==='HCl'&&dry)&&!gasIn&&!r.quiet?.includes(f))m='↑';else if(st==='s'&&r.aq)m='↓'}return`<span>${num(n)}${F(f)}${m}</span>`}).join(' + ');
-  return s(r.l)+' '+(r.rev?'⇄':'→')+' '+s(r.p,1);
+  // знак как в учебниках: «=», у органических реакций 10 класса (Колевич) — «→»
+  const org=L?.gr===10&&[...r.l,...r.p].some(x=>EX[x[1]]||/C\d*H/.test(x[1]));
+  return s(r.l)+' '+(r.rev?'⇄':org?'→':'=')+' '+s(r.p,1);
 }
 const ionHTML=s=>s.map(([n,f,z])=>`<span style="white-space:nowrap">${num(n)}${F(f)}${z?`<sup>${Math.abs(z)>1?Math.abs(z):''}${z>0?'+':'−'}</sup>`:''}</span>`).join(' + ');
 
@@ -162,7 +164,7 @@ function render(fresh){
   $('ty').textContent='Почему так';$('why').innerHTML=r.why;
   if(r.ok){st.className='ok';st.textContent='Реакция идёт';$('eq').innerHTML=eqHTML(r);$('see').innerHTML=seeText(r);$('ty').textContent=r.type+(r.rev?', обратимая':'')+(r.heat&&heat?', при нагревании':'');
     $('prod').innerHTML=r.p.map(([,f])=>{const i=info(f),c=`<i class="sw" style="background:${i.col}"></i><span><b>${F(f)}</b><br>${i.name}${R[f]?'<br><em>взять в новый опыт</em>':''}</span>`;return R[f]?`<button data-p="${f}">${c}</button>`:`<div>${c}</div>`}).join('');
-    const n=ionic(r);if(n)$('ion').innerHTML='<h3>Ионный вид</h3>'+(n.same?'':`<p class="ion"><b>Полное:</b> ${ionHTML(n.full[0])} → ${ionHTML(n.full[1])}</p>`)+`<p class="ion"><b>Сокращённое:</b> ${ionHTML(n.net[0])} → ${ionHTML(n.net[1])}</p>`;
+    const n=ionic(r);if(n)$('ion').innerHTML='<h3>Ионный вид</h3>'+(n.same?'':`<p class="ion"><b>Полное:</b> ${ionHTML(n.full[0])} = ${ionHTML(n.full[1])}</p>`)+`<p class="ion"><b>Сокращённое:</b> ${ionHTML(n.net[0])} = ${ionHTML(n.net[1])}</p>`;
     record(r,a,b,heat);
   }else if(r.ind){st.textContent='Индикатор';$('eq').innerHTML=pair;$('see').textContent=r.med?`Цвет: ${r.cw}. Среда ${r.med}.`:'Раствор обесцветился.'}
   else if(r.need){st.className='heat';st.textContent='Нужен нагрев';$('eq').innerHTML=pair;$('see').textContent='Пока ничего не происходит. Включи горелку.'}
@@ -244,7 +246,7 @@ let L=null,ci=0,guess=null,ok_=[],A=null,B=null,H=false,fresh=false,who=null,M=n
 const say=r=>r.ok?seeText(r):r.ind?`Цвет: ${r.cw}.`:r.say||(r.need?'Пока ничего не происходит. Попробуй включить горелку.':'Новых веществ не появилось.');
 const btn=(d,t,c='')=>`<button ${d} class="${c}">${t}</button>`;
 const card=()=>L.k?L.k[ci]:null;
-const net=r=>{const n=ionic(r);return n&&!n.same?`<p class="ion"><b>Кратко, в ионах:</b> ${ionHTML(n.net[0])} → ${ionHTML(n.net[1])}</p>`:''};
+const net=r=>{const n=ionic(r);return n&&!n.same?`<p class="ion"><b>Кратко, в ионах:</b> ${ionHTML(n.net[0])} = ${ionHTML(n.net[1])}</p>`:''};
 function open_(id,from0){L=byId[id];guess=null;last=lastP='';lastB=null;if(L.who?.pic==='crystal'||Labs.who.d3[L.who?.pic]||L.k?.some(c=>c.k==='mix'||Pics3D.has(picOf(c))||Labs[c.lab]?.d3))P3.load();who=L.who?newWho():null;ci=0;
   if(!from0&&L.k&&mem.at&&mem.at[0]===id&&!done(L)&&mem.at[1]<L.k.length){ci=mem.at[1];guess=mem.at[2]??null}
   enter()}

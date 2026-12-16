@@ -141,7 +141,7 @@ const L={
  src:['https://www.nobelprize.org/prizes/chemistry/2019/press-release/','https://www.nobelprize.org/uploads/2019/10/advanced-chemistryprize2019-2.pdf','https://www.nobelprize.org/uploads/2019/10/popular-chemistryprize2019.pdf']},
 'кислород':{at:'k7-14',n:'Кислород',f:'O2',pic:'mols:O2',
  x:['Кислород открыли почти одновременно несколько учёных. Англичанин Джозеф Пристли получил его в 1774 году и назвал «воздухом без флогистона». Привычное имя газу дал француз Антуан Лавуазье.',
-    'В воздухе кислорода около пятой части: из каждых 100 литров воздуха на него приходится 21 литр.'],
+    'В воздухе кислорода около пятой части: из каждых 100 дм³ воздуха на него приходится 21 дм³.'],
  src:['https://www.acs.org/education/whatischemistry/landmarks/josephpriestleyoxygen.html','https://www.sciencehistory.org/education/scientific-biographies/joseph-priestley/','https://www.sciencehistory.org/stories/magazine/artificial-clouds-and-inflammable-air-the-science-and-spectacle-of-the-first-balloon-flights-1783/']},
 'водород':{at:'k7-18',n:'Водород',f:'H2',pic:'mols:H2',
  x:['Водород первым подробно изучил англичанин Генри Кавендиш в 1766 году. Он получал газ из металла и кислоты и назвал его «горючим воздухом», потому что тот легко загорается.'],
