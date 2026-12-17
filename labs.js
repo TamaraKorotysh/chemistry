@@ -787,7 +787,7 @@ const TABLE={weigh:262,gas:292,stoich:262,hbal:262,sol:250,cur:262,corr:262,homo
 // объёмные сцены тренажёров: d3(состояние, урок) → имя сцены из toy.js; плоский pic остаётся запасным
 {const j=(...a)=>a.join('|'),C=f=>Chem.info(f)?.col||'#cfd9e2',D3={
  frac(s,l){const{e,c,m,t,f}=this.calc(s,l),N=this.now(s,l);if(!f)return'';return'frac3:'+j(e.join(','),c.join(','),e.map(x=>ru(AR[x])).join(';'),m.map(x=>pc(x/t)).join(';'),N&&N.set===s.i&&N.g.p!=null?N.g.p:'')},
- weigh:s=>'weigh3:'+j(s.f,s.m,C(s.f),s.m?'n '+appr(s.m/M(s.f))+' моль':''),
+ weigh:s=>'weigh3:'+j(s.f,s.m,C(s.f),s.m?'n '+appr(s.m/M(s.f))+' моль':'',L.weigh.liq(s.f)?1:''),
  gas:s=>'gas3:'+j(s.f,s.n,GC[s.f]||'#9aa9bb',M(s.f)<29?1:0,'V = '+ru(s.n*VM)+' дм³',s.n?`n = ${ru(s.n)} моль, m = ${ru(s.n*M(s.f))} г`:''),
  stoich(s,l){const c=this.calc(s,l),it=s.go?[[c.pf,c.pm,'получилось'],...[[c.x,c.la],[c.y,c.lb]].filter(q=>q[1]>1e-6).map(q=>[...q,'избыток'])]:[[c.x,s.m[0],''],[c.y,s.m[1],'']];return'bars3:'+it.map(([f,m,t])=>[Pics.sub(f)+(t?', '+t:''),'m = '+ru(m)+' г',m,f==='H2'?'#ffffff':f==='H2O'?'#4fb3ee':C(f)].join('~')).join(';')},
  atom:s=>'atom3:'+j(s.p,s.n,layers(s.e).join(','),'',`протонов ${s.p}, нейтронов ${s.n}, электронов ${s.e}`),
